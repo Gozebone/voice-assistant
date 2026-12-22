@@ -1,0 +1,1222 @@
+{
+  "version": 1,
+  "parsers": {
+    "ru_number": {
+      "entry": "n2",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_digits"
+        },
+        {
+          "id": "n1",
+          "type": "parser_number_words"
+        },
+        {
+          "id": "n2",
+          "type": "parser_choice"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n2",
+          "to": "n0",
+          "port": "branch:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "branch:1"
+        }
+      ]
+    },
+    "ru_duration": {
+      "entry": "n8",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_ref",
+          "parser": "ru_number"
+        },
+        {
+          "id": "n1",
+          "type": "parser_lexicon",
+          "values": {
+            "час": 3600,
+            "часа": 3600,
+            "часов": 3600,
+            "ч": 3600,
+            "минута": 60,
+            "минуты": 60,
+            "минут": 60,
+            "минуту": 60,
+            "мин": 60,
+            "м": 60,
+            "секунда": 1,
+            "секунды": 1,
+            "секунд": 1,
+            "секунду": 1,
+            "сек": 1,
+            "с": 1
+          },
+          "scan": false,
+          "prefix_match": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n2",
+          "type": "parser_sequence"
+        },
+        {
+          "id": "n3",
+          "type": "parser_aggregate",
+          "op": "product"
+        },
+        {
+          "id": "n4",
+          "type": "parser_many",
+          "min": 1,
+          "max": 20
+        },
+        {
+          "id": "n5",
+          "type": "parser_aggregate",
+          "op": "sum"
+        },
+        {
+          "id": "n6",
+          "type": "parser_lexicon",
+          "values": {
+            "полтора часа": 5400,
+            "полтора час": 5400,
+            "полчаса": 1800,
+            "пол часа": 1800,
+            "полторы минуты": 90,
+            "полторы минуту": 90,
+            "полминуты": 90,
+            "пол минуты": 90,
+            "час": 3600
+          },
+          "scan": false,
+          "prefix_match": false,
+          "ignore_case": true
+        },
+        {
+          "id": "n7",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n8",
+          "type": "parser_search"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n2",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "item:1"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n4",
+          "to": "n3",
+          "port": "item:0"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n7",
+          "to": "n5",
+          "port": "branch:0"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "branch:1"
+        },
+        {
+          "from": "n8",
+          "to": "n7",
+          "port": "item:0"
+        }
+      ]
+    },
+    "ru_percent": {
+      "entry": "n7",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_lexicon",
+          "values": {
+            "процент": 1,
+            "процента": 1,
+            "процентов": 1,
+            "%": 1
+          },
+          "scan": false,
+          "prefix_match": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_optional"
+        },
+        {
+          "id": "n2",
+          "type": "parser_ref",
+          "parser": "ru_number"
+        },
+        {
+          "id": "n3",
+          "type": "parser_sequence"
+        },
+        {
+          "id": "n4",
+          "type": "parser_aggregate",
+          "op": "first"
+        },
+        {
+          "id": "n5",
+          "type": "parser_lexicon",
+          "values": {
+            "максимум": 100,
+            "максимально": 100,
+            "максимальная": 100,
+            "минимум": 0,
+            "минимально": 0,
+            "минимальная": 0,
+            "выключи звук": 0,
+            "выключи громкость": 0,
+            "без звука": 0,
+            "без громкости": 0,
+            "убери звук": 0,
+            "убери громкость": 0
+          },
+          "scan": true,
+          "prefix_match": false,
+          "ignore_case": true
+        },
+        {
+          "id": "n6",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n7",
+          "type": "parser_search"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n1",
+          "port": "item:1"
+        },
+        {
+          "from": "n4",
+          "to": "n3",
+          "port": "item:0"
+        },
+        {
+          "from": "n6",
+          "to": "n4",
+          "port": "branch:0"
+        },
+        {
+          "from": "n6",
+          "to": "n5",
+          "port": "branch:1"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:0"
+        }
+      ]
+    },
+    "timer_name": {
+      "entry": "n2",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "таймер\\s+(.*)$",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_regex_replace",
+          "pattern": "\\b(?:на|для|и|по имени|пожалуйста|поставь|запусти|назови|называется|под названием|через)\\b|\\b(?:\\d+\\s*(?:час[а-я]*|ч|мин[а-я]*|м|сек[а-я]*|с))\\b|\\b(?:(?:ноль|один|одна|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)\\s*){1,4}(?:час[а-я]*|ч|мин[а-я]*|м|сек[а-я]*|с)\\b|\\b(?:полтора\\s*час[а-я]*|полчаса|пол\\s*часа|полторы\\s*минут[а-я]*|полминуты|пол\\s*минуты)\\b|\\b(?:час[а-я]*|мин[а-я]*|сек[а-я]*)\\b",
+          "replacement": " ",
+          "ignore_case": true
+        },
+        {
+          "id": "n2",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "item:0"
+        }
+      ]
+    },
+    "reminder_message": {
+      "entry": "n2",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_text"
+        },
+        {
+          "id": "n1",
+          "type": "parser_regex_replace",
+          "pattern": "^\\s*(?:пожалуйста\\s+)?напомни(?:ть)?\\s*|\\bчерез\\b|\\bв\\s*\\d{1,2}\\s*[:.]\\s*\\d{2}\\b|\\b(?:мне|что|пожалуйста)\\b|\\b(?:\\d+\\s*(?:час[а-я]*|ч|мин[а-я]*|м|сек[а-я]*|с))\\b|\\b(?:(?:ноль|один|одна|одну|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)\\s*){1,4}(?:час[а-я]*|ч|мин[а-я]*|м|сек[а-я]*|с)\\b|\\b(?:полтора\\s*час[а-я]*|полчаса|пол\\s*часа|полторы\\s*минут[а-я]*|полминуты|пол\\s*минуты)\\b|\\b(?:час[а-я]*|мин[а-я]*|сек[а-я]*)\\b",
+          "replacement": " ",
+          "ignore_case": true
+        },
+        {
+          "id": "n2",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "item:0"
+        }
+      ]
+    },
+    "shopping_item": {
+      "entry": "n5",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:добавь|положи|запиши)\\s+(.+?)\\s+(?:в|во)\\s+(?:покупки|список покупок|магазин)",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_regex",
+          "pattern": "(?:в|во)\\s+(?:покупки|список покупок|магазин)\\s+(?:добавь|положи|запиши)\\s+(.+)",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "(?:удали|убери|вычеркни|сотри)\\s+(.+?)\\s+(?:из|с)\\s+(?:покупок|списка покупок)",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_regex",
+          "pattern": "(?:купил|купила|куплено)\\s+(.+)",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n4",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n5",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n4",
+          "to": "n0",
+          "port": "branch:0"
+        },
+        {
+          "from": "n4",
+          "to": "n1",
+          "port": "branch:1"
+        },
+        {
+          "from": "n4",
+          "to": "n2",
+          "port": "branch:2"
+        },
+        {
+          "from": "n4",
+          "to": "n3",
+          "port": "branch:3"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        }
+      ]
+    },
+    "shopping_operation": {
+      "entry": "n7",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:добавь|положи|запиши).*?(?:в|во)\\s+(?:покупки|список покупок|магазин)|(?:в|во)\\s+(?:покупки|список покупок|магазин)\\s+(?:добавь|положи|запиши)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "add"
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "(?:удали|убери|вычеркни|сотри).*?(?:из|с)\\s+(?:покупок|списка покупок)|(?:купил|купила|куплено)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "remove"
+        },
+        {
+          "id": "n4",
+          "type": "parser_regex",
+          "pattern": "(?:что|покажи|какой|какие|список)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n5",
+          "type": "parser_const",
+          "value": "list"
+        },
+        {
+          "id": "n6",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n7",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n6",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n6",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n6",
+          "to": "n5",
+          "port": "branch:2"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:0"
+        }
+      ]
+    },
+    "weather_mode": {
+      "entry": "n2",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "завтра|прогноз|недел|\\bдн\\b",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "forecast"
+        },
+        {
+          "id": "n2",
+          "type": "parser_default",
+          "value": "now"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "item:0"
+        }
+      ]
+    },
+    "alarm_time": {
+      "entry": "n2",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:\\d{1,2}\\s*[:.]\\s*\\d{2}|\\d{1,2}\\s*(?:утра|вечера|дня|ночи|час(?:ов)?)|(?:на|в|к)\\s+\\d{1,2}(?!\\s*[:.]\\s*\\d{2}|\\s*(?:утра|вечера|дня|ночи|час(?:ов)?)))",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_regex_replace",
+          "pattern": "^(?:на|в|к)\\s+",
+          "replacement": "",
+          "ignore_case": true
+        },
+        {
+          "id": "n2",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n2",
+          "to": "n1",
+          "port": "item:0"
+        }
+      ]
+    },
+    "alarm_repeat": {
+      "entry": "n0",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_text"
+        }
+      ],
+      "edges": []
+    },
+    "alarm_set_operation": {
+      "entry": "n7",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:отмен|удали|убери|не надо|выключи).*будильник|будильник.*(?:отмен|удали|убери|не надо)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "cancel"
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "(?:какие|когда|статус|покажи|есть|включен).*будильник|будильник.*(?:какие|когда|статус|покажи)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "list"
+        },
+        {
+          "id": "n4",
+          "type": "parser_ref",
+          "parser": "alarm_time"
+        },
+        {
+          "id": "n5",
+          "type": "parser_const",
+          "value": "set"
+        },
+        {
+          "id": "n6",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n7",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n6",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n6",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n6",
+          "to": "n5",
+          "port": "branch:2"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:0"
+        }
+      ]
+    },
+    "music_operation": {
+      "entry": "n13",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "следующ\\w*\\s+(?:трек|песн)|^следующий$|^дальше$|(?:смени|переключи|другой)\\s+(?:трек|песн)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "next"
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "предыдущ\\w*|^назад$",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "previous"
+        },
+        {
+          "id": "n4",
+          "type": "parser_regex",
+          "pattern": "пауз|приостанов",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n5",
+          "type": "parser_const",
+          "value": "pause"
+        },
+        {
+          "id": "n6",
+          "type": "parser_regex",
+          "pattern": "продолж|возобнов|^играй$",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n7",
+          "type": "parser_const",
+          "value": "resume"
+        },
+        {
+          "id": "n8",
+          "type": "parser_regex",
+          "pattern": "(?:выключ|останов)\\w*\\s+музык",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n9",
+          "type": "parser_const",
+          "value": "stop"
+        },
+        {
+          "id": "n10",
+          "type": "parser_regex",
+          "pattern": "(?:включ|постав|запуст)\\w*\\s+музык|включи\\s+(?:что\\s+нибудь|хоть\\s+что\\s+нибудь)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n11",
+          "type": "parser_const",
+          "value": "play"
+        },
+        {
+          "id": "n12",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n13",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:0"
+        },
+        {
+          "from": "n9",
+          "to": "n8",
+          "port": "item:0"
+        },
+        {
+          "from": "n11",
+          "to": "n10",
+          "port": "item:0"
+        },
+        {
+          "from": "n12",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n12",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n12",
+          "to": "n5",
+          "port": "branch:2"
+        },
+        {
+          "from": "n12",
+          "to": "n7",
+          "port": "branch:3"
+        },
+        {
+          "from": "n12",
+          "to": "n9",
+          "port": "branch:4"
+        },
+        {
+          "from": "n12",
+          "to": "n11",
+          "port": "branch:5"
+        },
+        {
+          "from": "n13",
+          "to": "n12",
+          "port": "item:0"
+        }
+      ]
+    },
+    "latest_music_kind": {
+      "entry": "n1",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_lexicon",
+          "values": {
+            "макси сингл": "maxi_single",
+            "макси-сингл": "maxi_single",
+            "maxi single": "maxi_single",
+            "сингл": "single",
+            "single": "single",
+            "мини альбом": "album",
+            "мини-альбом": "album",
+            "альбом": "album",
+            "album": "album",
+            "ep": "album",
+            "епи": "album",
+            "трек": "track",
+            "track": "track",
+            "песню": "track",
+            "песня": "track",
+            "song": "track",
+            "композицию": "track"
+          },
+          "scan": true,
+          "prefix_match": false,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_default",
+          "value": "track"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        }
+      ]
+    },
+    "latest_music_artist": {
+      "entry": "n1",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:последний|последнюю|новый|новую|свежий|свежую|крайний|крайнюю|latest|new|last)\\s+(?:макси\\s*сингл|сингл|мини\\s*альбом|альбом|ep|епи|трек|песню|песня|композицию|track|song|single|album)\\s+(?:by\\s+)?(.+)$",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        }
+      ]
+    },
+    "music_query": {
+      "entry": "n1",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:включи|включите|включить|поставь|поставьте|поставить|запусти|запустите|запустить|вруби|врубите|врубить|сыграй|сыграйте|сыграть|play|put on|start playing)\\s+(?!(?:свет|ламп|кондиционер|телевизор|телик|вентилятор|розетк|обогрев|котел|чайник|кофе|штор|ворота|полив|увлажн|очистит|сценар|будильник|громкост)\\b)(.+)$",
+          "group": "1",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_map",
+          "transform": "strip"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        }
+      ]
+    },
+    "sleep_operation": {
+      "entry": "n5",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:отмен|убери|сними)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "cancel"
+        },
+        {
+          "id": "n2",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "set"
+        },
+        {
+          "id": "n4",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n5",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n4",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n4",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        }
+      ]
+    },
+    "timer_operation": {
+      "entry": "n9",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:отмен|убери|сними|выключ|стоп).*\\b(?:все|всё)\\b",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "cancel_all"
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "(?:отмен|убери|сними|выключ|стоп)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "cancel"
+        },
+        {
+          "id": "n4",
+          "type": "parser_regex",
+          "pattern": "(?:сколько|осталось|статус|какие|покажи)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n5",
+          "type": "parser_const",
+          "value": "status"
+        },
+        {
+          "id": "n6",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "n7",
+          "type": "parser_const",
+          "value": "start"
+        },
+        {
+          "id": "n8",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n9",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n5",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:0"
+        },
+        {
+          "from": "n8",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n8",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n8",
+          "to": "n5",
+          "port": "branch:2"
+        },
+        {
+          "from": "n8",
+          "to": "n7",
+          "port": "branch:3"
+        },
+        {
+          "from": "n9",
+          "to": "n8",
+          "port": "item:0"
+        }
+      ]
+    },
+    "reminder_operation": {
+      "entry": "n12",
+      "nodes": [
+        {
+          "id": "n0",
+          "type": "parser_regex",
+          "pattern": "(?:какие|список|покажи|статус)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n1",
+          "type": "parser_const",
+          "value": "list"
+        },
+        {
+          "id": "n2",
+          "type": "parser_regex",
+          "pattern": "(?:отмен|убери|сними)",
+          "group": "0",
+          "scan": true,
+          "ignore_case": true
+        },
+        {
+          "id": "n3",
+          "type": "parser_const",
+          "value": "cancel"
+        },
+        {
+          "id": "n4",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "n5",
+          "type": "parser_ref",
+          "parser": "reminder_message"
+        },
+        {
+          "id": "n6",
+          "type": "parser_nonempty"
+        },
+        {
+          "id": "n7",
+          "type": "parser_sequence"
+        },
+        {
+          "id": "n8",
+          "type": "parser_const",
+          "value": "set"
+        },
+        {
+          "id": "n9",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "n10",
+          "type": "parser_const",
+          "value": "missing_text"
+        },
+        {
+          "id": "n11",
+          "type": "parser_choice"
+        },
+        {
+          "id": "n12",
+          "type": "parser_default",
+          "value": "missing"
+        }
+      ],
+      "edges": [
+        {
+          "from": "n1",
+          "to": "n0",
+          "port": "item:0"
+        },
+        {
+          "from": "n3",
+          "to": "n2",
+          "port": "item:0"
+        },
+        {
+          "from": "n6",
+          "to": "n5",
+          "port": "item:0"
+        },
+        {
+          "from": "n7",
+          "to": "n4",
+          "port": "item:0"
+        },
+        {
+          "from": "n7",
+          "to": "n6",
+          "port": "item:1"
+        },
+        {
+          "from": "n8",
+          "to": "n7",
+          "port": "item:0"
+        },
+        {
+          "from": "n10",
+          "to": "n9",
+          "port": "item:0"
+        },
+        {
+          "from": "n11",
+          "to": "n1",
+          "port": "branch:0"
+        },
+        {
+          "from": "n11",
+          "to": "n3",
+          "port": "branch:1"
+        },
+        {
+          "from": "n11",
+          "to": "n8",
+          "port": "branch:2"
+        },
+        {
+          "from": "n11",
+          "to": "n10",
+          "port": "branch:3"
+        },
+        {
+          "from": "n12",
+          "to": "n11",
+          "port": "item:0"
+        }
+      ]
+    }
+  }
+}

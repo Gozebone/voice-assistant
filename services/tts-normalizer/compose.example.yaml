@@ -1,0 +1,23 @@
+services:
+  silero-tts:
+    image: navatusein/silero-tts-service:latest
+    container_name: silero-tts-service
+    restart: unless-stopped
+    ports:
+      - "9898:9898"
+      - "10201:10201"
+    environment:
+      - TZ=Europe/Moscow
+      - NUMBER_OF_THREADS=2
+      - SAMPLE_RATE=48000
+      - HA_FIX=true
+      - WYOMING_ENABLED=true
+      - WYOMING_PORT=10201
+      - LANGUAGE=ru
+    volumes:
+      - ./models:/usr/app/models
+      - ./audios:/usr/app/audios
+      - ./app/normalizer.py:/usr/app/app/normalizer.py:ro
+      - ./app/handlers.py:/usr/app/app/handlers.py:ro
+    mem_limit: 2g
+    cpus: 1.5

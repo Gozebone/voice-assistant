@@ -1,0 +1,2386 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ha-bridge local intents</title>
+<style>
+  :root { color-scheme: light; }
+  body { font-family: system-ui, -apple-system, Segoe UI, sans-serif; margin: 24px; max-width: 1400px; color: #1b1b1b; }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  h2 { margin: 24px 0 8px; font-size: 17px; }
+  p.hint { margin: 0 0 18px; color: #555; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+  .bar input[type=password] { width: 340px; }
+  .status { color: #555; font-size: 13px; }
+  .status.error { color: #b00020; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid #ccc; margin: 8px 0 16px; }
+  .tab { border: 1px solid transparent; border-bottom: none; background: transparent; padding: 7px 16px; cursor: pointer; font: inherit; color: #555; }
+  .tab.active { border-color: #ccc; background: #fff; color: #111; border-radius: 6px 6px 0 0; margin-bottom: -1px; }
+  .hidden { display: none !important; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #cfcfcf; padding: 6px; vertical-align: top; text-align: left; }
+  th { background: #f2f2f2; font-size: 13px; font-weight: 600; }
+  td { font-size: 13px; }
+  input[type=text], input[type=number], select, textarea {
+    font: inherit; padding: 3px 5px; border: 1px solid #bbb; border-radius: 4px; box-sizing: border-box;
+  }
+  input[type=text], textarea { width: 100%; }
+  textarea { min-height: 34px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .small { width: 70px; }
+  .id { width: 130px; }
+  .match { min-width: 260px; }
+  button { font: inherit; padding: 4px 10px; border: 1px solid #999; border-radius: 4px; background: #fff; cursor: pointer; }
+  button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+  button.danger { color: #b00020; }
+  .examples { color: #666; font-size: 12px; }
+  #testText { width: 520px; }
+  #testResult, #flowTestResult { background: #f6f6f6; border: 1px solid #ddd; border-radius: 4px; padding: 10px; white-space: pre-wrap; min-height: 22px; }
+  .row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+  #flowLayout { display: flex; gap: 16px; align-items: stretch; }
+  #flowCanvas { flex: 1; min-width: 500px; height: 1180px; border: 1px solid #ccc; border-radius: 6px; background: #fafafa; }
+  #flowPanel { width: 380px; border: 1px solid #ccc; border-radius: 6px; padding: 12px; background: #fff; height: 1180px; overflow: auto; box-sizing: border-box; }
+  #flowPanel h3 { margin: 0 0 10px; font-size: 16px; }
+  .panel-field { margin-bottom: 9px; }
+  .panel-field label { display: block; font-size: 12px; color: #555; margin-bottom: 2px; }
+  .panel-field input[type=text], .panel-field input[type=number], .panel-field select, .panel-field textarea { width: 100%; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+  .modal-card { background: #fff; border-radius: 8px; padding: 18px; width: min(760px, 94vw); max-height: 90vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  .modal-card h2 { margin-top: 0; }
+  .regex-row { display: flex; gap: 6px; align-items: flex-start; margin-bottom: 6px; }
+  .regex-row select { width: 190px; }
+  .regex-row input[type=text] { flex: 1; }
+  .regex-preview { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f6f6f6; border: 1px solid #ddd; padding: 8px; min-height: 38px; white-space: pre-wrap; word-break: break-all; }
+  .regex-result { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f6f6f6; border: 1px solid #ddd; padding: 8px; min-height: 20px; white-space: pre-wrap; }
+  .note { color: #666; font-size: 12px; }
+  .settings-block { border-top: 1px solid #e3e3e3; margin-top: 14px; padding-top: 12px; }
+  .settings-block h4 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #555; }
+  .extract-row { border: 1px solid #e3e3e3; border-radius: 5px; padding: 8px; margin: 8px 0; background: #fafafa; }
+  .extract-row .extract-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .extract-row .extract-head strong { font-size: 13px; }
+  .extract-row .extract-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .extract-row .extract-grid .panel-field { margin-bottom: 0; }
+  .extract-row .extract-wide { grid-column: 1 / -1; }
+  .extract-row label.inline { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #555; }
+  #definitionJson { min-height: 360px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+  .binding-editor { border: 1px solid #e3e3e3; border-radius: 5px; padding: 8px; margin: 7px 0; background: #fafafa; }
+  .binding-editor .binding-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .binding-editor .binding-head input { flex: 1; }
+  .binding-editor .binding-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .binding-editor .binding-grid .panel-field { margin-bottom: 0; }
+  .binding-editor .binding-wide { grid-column: 1 / -1; }
+  .binding-editor label.inline { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #555; }
+  .binding-editor .binding-editor { border: none; padding: 0; margin: 0; background: transparent; }
+</style>
+</head>
+<body>
+<h1>ha-bridge local intents</h1>
+<p class="hint">Rules run in priority order before the LLM fallback. Every rule is an editable typed graph of parser, router, action, and reply nodes. Select All rules to see the complete flow. There is no fixed action list. Text is normalized before matching: lowercase, ё→е, punctuation and wake words removed.</p>
+
+<div class="bar">
+  <label>Bridge key <input id="token" type="password" autocomplete="current-password" placeholder="BRIDGE_API_KEY"></label>
+  <button id="load">Load</button>
+  <span id="status" class="status"></span>
+</div>
+
+<div class="bar">
+  <button id="add">Add rule</button>
+  <button id="save" class="primary">Save</button>
+  <button id="reload">Reload file</button>
+</div>
+
+<div id="flowView">
+  <div class="bar">
+    <label>View <select id="flowRuleSelect"></select></label>
+    <span class="note">All rules render in one flow. Click any rule, parser, router, action, or reply node to edit it. Use Graph JSON to add or remove nodes and edges.</span>
+  </div>
+  <div id="flowLayout">
+    <div id="flowCanvas"></div>
+    <div id="flowPanel">
+      <h3 id="flowTitle">Select a node</h3>
+      <div id="flowFields"></div>
+    </div>
+  </div>
+</div>
+
+<div id="regexModal" class="modal hidden">
+  <div class="modal-card">
+    <h2>Visual regex</h2>
+    <p class="note">Blocks are concatenated. The regex field remains the source of truth; Apply copies the generated regex into it. Test text is normalized the same way as ha-bridge.</p>
+    <div id="regexBlocks"></div>
+    <div class="bar"><button id="regexAdd">Add block</button></div>
+    <div class="panel-field">
+      <label>Generated regex</label>
+      <div id="regexPreview" class="regex-preview"></div>
+    </div>
+    <div class="panel-field">
+      <label>Test text</label>
+      <input id="regexTestText" type="text" placeholder="какая погода">
+    </div>
+    <div class="bar"><button id="regexTest">Test</button></div>
+    <div id="regexTestResult" class="regex-result"></div>
+    <div class="bar" style="justify-content:flex-end">
+      <button id="regexCancel">Cancel</button>
+      <button id="regexApply" class="primary">Apply</button>
+    </div>
+  </div>
+</div>
+
+<div id="definitionModal" class="modal hidden">
+  <div class="modal-card">
+    <h2 id="definitionTitle">Node JSON</h2>
+    <p id="definitionNote" class="note">Edit this node. The rule is saved with the Save button.</p>
+    <textarea id="definitionJson" rows="22"></textarea>
+    <div id="definitionResult" class="regex-result"></div>
+    <div class="bar" style="justify-content:flex-end">
+      <button id="definitionCancel">Cancel</button>
+      <button id="definitionSave" class="primary">Apply JSON</button>
+    </div>
+  </div>
+</div>
+
+<script src="/admin/cytoscape.min.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let rules = [];
+  let extractorSchemas = {};
+  let parserPrograms = {};
+  let transforms = [];
+  let selectors = [];
+  let localHandlers = [];
+  let nodeTypes = ["parser", "router", "mcp_call", "ha_service", "http_json", "reply", "local"];
+  const PARSER_EXPRESSION_TYPES = [
+    "parser_literal",
+    "parser_regex",
+    "parser_regex_replace",
+    "parser_lexicon",
+    "parser_search",
+    "parser_ref",
+    "parser_const",
+    "parser_nonempty",
+    "parser_text",
+    "parser_group",
+    "parser_param",
+    "parser_digits",
+    "parser_number_words",
+    "parser_aggregate",
+    "parser_default",
+    "parser_sequence",
+    "parser_choice",
+    "parser_optional",
+    "parser_many",
+    "parser_map",
+    "parser_capture",
+    "parser_end",
+  ];
+  const PARSER_ALL_TYPES = ["parser_apply", ...PARSER_EXPRESSION_TYPES];
+  let jsonEditorMode = null;
+  let jsonEditorTarget = null;
+  let token = localStorage.getItem("haBridgeToken") || "";
+  let cy = null;
+  let flowScope = "all";
+  let selectedRuleId = null;
+  let selectedNodeId = "rule";
+  let regexRule = null;
+  let regexBlocks = [];
+  $("token").value = token;
+
+  function setStatus(text, error = false) {
+    $("status").textContent = text || "";
+    $("status").className = "status" + (error ? " error" : "");
+  }
+
+  function authHeaders() {
+    return {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token,
+    };
+  }
+
+  async function api(method, path, body) {
+    const response = await fetch(path, {
+      method,
+      headers: authHeaders(),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = { raw: text }; }
+    if (!response.ok) {
+      const detail = data && (data.detail || data.error || data.raw);
+      throw new Error(detail || ("HTTP " + response.status));
+    }
+    return data;
+  }
+
+  function normalizeClient(text) {
+    let t = String(text || "").toLowerCase().replace(/ё/g, "е");
+    t = t.replace(/[^а-яa-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+    t = t.replace(/\b(пожалуйста|плиз|please|будь добра|будь добр)\b/g, " ").replace(/\s+/g, " ").trim();
+    return t;
+  }
+
+  function normalizeValues(text) {
+    return String(text || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+  }
+
+  function sortedRules() {
+    return [...rules].sort((a, b) => {
+      const p = Number(b.priority || 0) - Number(a.priority || 0);
+      return p !== 0 ? p : String(a.id).localeCompare(String(b.id));
+    });
+  }
+
+  function ruleById(id) {
+    return rules.find((rule) => rule.id === id) || null;
+  }
+
+  function renderAll() {
+    renderRuleSelect();
+    rebuildFlow();
+    renderFlowPanel();
+  }
+
+  function renderRuleSelect() {
+    const select = $("flowRuleSelect");
+    if (!select) return;
+    const ordered = sortedRules();
+    select.innerHTML = "";
+    const all = document.createElement("option");
+    all.value = "all";
+    all.textContent = "All rules (" + ordered.length + ")";
+    select.appendChild(all);
+    ordered.forEach((rule) => {
+      const option = document.createElement("option");
+      option.value = rule.id;
+      option.textContent = rule.id + " · " + rule.priority;
+      select.appendChild(option);
+    });
+    if (flowScope !== "all" && !ruleById(flowScope)) flowScope = "all";
+    select.value = flowScope;
+  }
+
+  function nodeById(rule, nodeId) {
+    return (rule.nodes || []).find((node) => node.id === nodeId) || null;
+  }
+
+  function graphTypeLabel(node) {
+    if (!node) return "";
+    if (node.type && node.type.startsWith("parser")) return node.type;
+    if (node.type === "router") return "router";
+    if (node.type === "reply") return "reply";
+    if (node.type === "local") return "local";
+    if (node.type === "mcp_call") return "mcp";
+    if (node.type === "ha_service") return "ha";
+    if (node.type === "http_json") return "http";
+    return node.type || "node";
+  }
+
+  function graphNodeLabel(node) {
+    if (!node) return "";
+    if (node.type === "parser") return "parser\n" + (node.field || "?");
+    if (node.type === "parser_apply") return "apply\n" + (node.field || "?");
+    if (node.type === "parser_literal") return "literal\n" + (node.value || "");
+    if (node.type === "parser_regex") return "regex\n" + ((node.pattern || "").slice(0, 24));
+    if (node.type === "parser_ref") return "ref\n" + (node.parser || "?");
+    if (node.type === "parser_lexicon") return "lexicon\n" + Object.keys(node.values || {}).length + " words";
+    if (node.type === "parser_search") return "search";
+    if (node.type === "parser_regex_replace") return "replace";
+    if (node.type === "parser_const") return "const\n" + (node.value === undefined ? "" : String(node.value));
+    if (node.type === "parser_nonempty") return "nonempty";
+    if (node.type === "parser_text") return "text";
+    if (node.type === "parser_group") return "group\n" + (node.group || "?");
+    if (node.type === "parser_param") return "param\n" + (node.param || "?");
+    if (node.type === "parser_digits") return "digits";
+    if (node.type === "parser_number_words") return "number words";
+    if (node.type === "parser_aggregate") return "aggregate\n" + (node.op || "sum");
+    if (node.type === "parser_default") return "default\n" + (node.value === undefined ? "" : String(node.value));
+    if (node.type === "parser_sequence") return "sequence";
+    if (node.type === "parser_choice") return "choice";
+    if (node.type === "parser_optional") return "optional";
+    if (node.type === "parser_many") return "many";
+    if (node.type === "parser_map") return "map\n" + (node.transform || "?");
+    if (node.type === "parser_capture") return "capture\n" + (node.field || "?");
+    if (node.type === "parser_end") return "end";
+    if (node.type === "router") {
+      const selector = node.selector || {};
+      const key = selector.field || selector.param || selector.config || selector.parser || selector.selector || "?";
+      return "router\n" + key;
+    }
+    if (node.type === "mcp_call") return "mcp\n" + (node.tool || "?");
+    if (node.type === "ha_service") return "ha\n" + (node.domain || "?") + "." + (node.service || "?");
+    if (node.type === "http_json") return "http\n" + (node.endpoint || "?");
+    if (node.type === "local") return "local\n" + (node.handler || "?");
+    if (node.type === "reply") return "reply";
+    return node.type || "node";
+  }
+
+  function graphNodeClass(node) {
+    if (!node) return "action";
+    if (node.type && node.type.startsWith("parser")) return "parser";
+    if (node.type === "router") return "router";
+    if (node.type === "reply") return "reply";
+    return "action";
+  }
+
+  function initCytoscape() {
+    if (cy) return;
+    if (typeof cytoscape === "undefined") {
+      $("flowCanvas").textContent = "Cytoscape.js failed to load.";
+      return;
+    }
+    cy = cytoscape({
+      container: $("flowCanvas"),
+      elements: [],
+      wheelSensitivity: 0.15,
+      boxSelectionEnabled: false,
+      style: [
+        {
+          selector: "node",
+          style: {
+            "label": "data(label)",
+            "text-wrap": "wrap",
+            "text-max-width": 140,
+            "font-size": 11,
+            "text-valign": "center",
+            "text-halign": "center",
+            "background-color": "#fff",
+            "border-width": 1,
+            "border-color": "#888",
+            "width": 150,
+            "height": 50,
+            "shape": "round-rectangle",
+          },
+        },
+        { selector: "node.start", style: { "background-color": "#e8f0fe", "border-color": "#1f6feb" } },
+        { selector: "node.rule", style: { "background-color": "#e8f0fe", "border-color": "#1f6feb", "width": 170 } },
+        { selector: "node.parser", style: { "background-color": "#fff8e1", "border-color": "#f9a825", "width": 150 } },
+        { selector: "node.router", style: { "background-color": "#f3e5f5", "border-color": "#6a1b9a", "width": 150 } },
+        { selector: "node.action", style: { "background-color": "#eef7ee", "border-color": "#2e7d32", "width": 150, "height": 50 } },
+        { selector: "node.reply", style: { "background-color": "#fce4ec", "border-color": "#ad1457", "width": 130, "height": 44 } },
+        { selector: "node.fallback", style: { "background-color": "#fff3e0", "border-color": "#ef6c00", "width": 190 } },
+        { selector: "node.response", style: { "background-color": "#e0f2f1", "border-color": "#00695c", "width": 100 } },
+        { selector: "node:selected", style: { "border-width": 3, "border-color": "#1f6feb" } },
+        {
+          selector: "edge",
+          style: {
+            "width": 1.5,
+            "line-color": "#888",
+            "target-arrow-color": "#888",
+            "target-arrow-shape": "triangle",
+            "curve-style": "bezier",
+            "label": "data(label)",
+            "font-size": 10,
+            "text-background-color": "#fff",
+            "text-background-opacity": 1,
+            "text-background-padding": 2,
+          },
+        },
+        { selector: "edge.true", style: { "line-color": "#2e7d32", "target-arrow-color": "#2e7d32" } },
+        { selector: "edge.false", style: { "line-color": "#b00020", "target-arrow-color": "#b00020", "line-style": "dashed" } },
+        { selector: "edge.parser-edge", style: { "line-color": "#f9a825", "target-arrow-color": "#f9a825" } },
+        { selector: "edge.parser-link", style: { "line-color": "#6a1b9a", "target-arrow-color": "#6a1b9a", "line-style": "dashed" } },
+      ],
+      layout: { name: "preset" },
+    });
+    cy.on("tap", "node", (event) => {
+      selectedRuleId = event.target.data("ruleId") || null;
+      selectedNodeId = event.target.data("nodeId") || null;
+      renderFlowPanel();
+    });
+    window.__cy = cy;
+    window.__selectRule = (id) => {
+      flowScope = id || "all";
+      selectedRuleId = flowScope === "all" ? null : flowScope;
+      selectedNodeId = selectedRuleId ? "rule" : null;
+      renderAll();
+    };
+    window.__selectNode = (ruleId, nodeId) => {
+      selectedRuleId = ruleId || null;
+      selectedNodeId = nodeId || "rule";
+      renderFlowPanel();
+    };
+  }
+
+  function field(labelText, input) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "panel-field";
+    const label = document.createElement("label");
+    label.textContent = labelText;
+    wrapper.appendChild(label);
+    wrapper.appendChild(input);
+    return wrapper;
+  }
+
+  function selectInput(options, value, onChange) {
+    const select = document.createElement("select");
+    options.forEach((optionValue) => {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = optionValue;
+      if (optionValue === value) option.selected = true;
+      select.appendChild(option);
+    });
+    select.onchange = () => onChange(select.value);
+    return select;
+  }
+
+  function labeledSelect(options, value, labels, onChange) {
+    const select = document.createElement("select");
+    options.forEach((optionValue) => {
+      const option = document.createElement("option");
+      option.value = optionValue;
+      option.textContent = labels[optionValue] || optionValue;
+      if (optionValue === value) option.selected = true;
+      select.appendChild(option);
+    });
+    select.onchange = () => onChange(select.value);
+    return select;
+  }
+
+  function inlineCheckbox(text, checked, onChange) {
+    const label = document.createElement("label");
+    label.className = "inline";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = !!checked;
+    input.onchange = () => onChange(input.checked);
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(text));
+    return label;
+  }
+
+  function renderTestBench(host, rule) {
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Test matches the rule and runs a safe dry-run preview. It does not execute actions.";
+    host.appendChild(note);
+    const testInput = document.createElement("input");
+    testInput.type = "text";
+    testInput.placeholder = "какая погода";
+    host.appendChild(field("Test query", testInput));
+    const testButton = document.createElement("button");
+    testButton.type = "button";
+    testButton.textContent = "Test";
+    const testResult = document.createElement("pre");
+    testResult.id = "flowTestResult";
+    testButton.onclick = async () => {
+      try {
+        const data = await api("POST", "/admin/api/test", { text: testInput.value, rules });
+        testResult.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        testResult.textContent = "Error: " + error.message;
+      }
+    };
+    const testRow = document.createElement("div");
+    testRow.className = "bar";
+    testRow.appendChild(testButton);
+    host.appendChild(testRow);
+    host.appendChild(testResult);
+  }
+
+  function ensureParams(rule) {
+    rule.params = rule.params && typeof rule.params === "object" && !Array.isArray(rule.params)
+      ? rule.params
+      : {};
+    return rule.params;
+  }
+
+  function renderParams(rule, host) {
+    const params = ensureParams(rule);
+    const keys = Object.keys(params);
+    const block = document.createElement("div");
+    block.className = "settings-block";
+    const title = document.createElement("h4");
+    title.textContent = "Params";
+    block.appendChild(title);
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Generic rule parameters referenced by node bindings.";
+    block.appendChild(note);
+    keys.forEach((key) => {
+      const value = params[key];
+      let input;
+      if (typeof value === "boolean") {
+        input = inlineCheckbox("", value, (checked) => { params[key] = checked; });
+      } else if (typeof value === "number") {
+        input = document.createElement("input");
+        input.type = "number";
+        input.value = value;
+        input.oninput = () => { params[key] = Number(input.value); };
+      } else {
+        input = document.createElement("input");
+        input.type = "text";
+        input.value = value === null || value === undefined ? "" : String(value);
+        input.oninput = () => { params[key] = input.value; };
+      }
+      block.appendChild(field(key, input));
+    });
+    if (!keys.length) {
+      const empty = document.createElement("p");
+      empty.className = "note";
+      empty.textContent = "No params. Edit them in Graph JSON.";
+      block.appendChild(empty);
+    }
+    host.appendChild(block);
+  }
+
+  function renderRulePanel(host, rule) {
+    const on = document.createElement("input");
+    on.type = "checkbox";
+    on.checked = !!rule.enabled;
+    on.onchange = () => { rule.enabled = on.checked; rebuildFlow(); };
+    host.appendChild(field("Enabled", on));
+
+    const id = document.createElement("input");
+    id.type = "text";
+    id.value = rule.id || "";
+    id.oninput = () => { rule.id = id.value.trim(); };
+    id.onchange = () => {
+      selectedRuleId = rule.id;
+      rebuildFlow();
+      renderRuleSelect();
+      renderFlowPanel();
+    };
+    host.appendChild(field("ID", id));
+
+    const priority = document.createElement("input");
+    priority.type = "number";
+    priority.value = Number(rule.priority || 0);
+    priority.oninput = () => { rule.priority = Number(priority.value || 0); };
+    priority.onchange = () => { rebuildFlow(); renderRuleSelect(); renderFlowPanel(); };
+    host.appendChild(field("Priority", priority));
+
+    const typeValue = rule.match && rule.match.type ? rule.match.type : "any";
+    const type = selectInput(["any", "all", "regex"], typeValue, (value) => {
+      const previous = rule.match || {};
+      if (value === "regex") {
+        rule.match = { type: "regex", value: previous.value || (previous.values || []).join("|") };
+      } else {
+        rule.match = { type: value, values: previous.values || (previous.value ? [previous.value] : []) };
+      }
+      rebuildFlow();
+      renderFlowPanel();
+    });
+    host.appendChild(field("Match type", type));
+
+    const matchValue = document.createElement("textarea");
+    matchValue.rows = 4;
+    matchValue.value = typeValue === "regex"
+      ? (rule.match.value || "")
+      : (rule.match.values || []).join(", ");
+    matchValue.oninput = () => {
+      if (rule.match && rule.match.type === "regex") {
+        rule.match = { type: "regex", value: matchValue.value };
+      } else if (rule.match) {
+        rule.match = { type: rule.match.type, values: normalizeValues(matchValue.value) };
+      }
+    };
+    matchValue.onchange = () => rebuildFlow();
+    host.appendChild(field(typeValue === "regex" ? "Regex" : "Values (comma separated)", matchValue));
+
+    const examples = document.createElement("div");
+    examples.className = "examples";
+    examples.textContent = (rule.examples || []).join("; ");
+    host.appendChild(field("Examples", examples));
+
+    renderParams(rule, host);
+    renderParserBuilder(rule, host);
+
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const visual = document.createElement("button");
+    visual.type = "button";
+    visual.textContent = "Visual regex";
+    visual.onclick = () => openRegexModal(rule);
+    actions.appendChild(visual);
+    const up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "Move up";
+    up.onclick = () => moveRule(rule, -1);
+    actions.appendChild(up);
+    const down = document.createElement("button");
+    down.type = "button";
+    down.textContent = "Move down";
+    down.onclick = () => moveRule(rule, 1);
+    actions.appendChild(down);
+    const graphJson = document.createElement("button");
+    graphJson.type = "button";
+    graphJson.textContent = "Graph JSON";
+    graphJson.onclick = () => openJsonEditor("graph", rule, null);
+    actions.appendChild(graphJson);
+    const libraryJson = document.createElement("button");
+    libraryJson.type = "button";
+    libraryJson.textContent = "Parser library JSON";
+    libraryJson.onclick = () => openJsonEditor("library", rule, null);
+    actions.appendChild(libraryJson);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "danger";
+    del.textContent = "Delete rule";
+    del.onclick = () => {
+      rules = rules.filter((item) => item !== rule);
+      selectedRuleId = rules.length ? rules[0].id : null;
+      selectedNodeId = "rule";
+      renderAll();
+    };
+    actions.appendChild(del);
+    host.appendChild(actions);
+
+    renderTestBench(host, rule);
+  }
+
+  function deleteNode(rule, nodeId) {
+    const node = nodeById(rule, nodeId);
+    const incoming = (rule.edges || []).filter((edge) => edge.to === nodeId);
+    const outgoing = (rule.edges || []).filter((edge) => edge.from === nodeId);
+    if (node && node.type === "parser") {
+      if (incoming.length === 1 && outgoing.length === 1) {
+        const inEdge = incoming[0];
+        const outEdge = outgoing[0];
+        const replacement = { from: inEdge.from, to: outEdge.to };
+        if (outEdge.case) replacement.case = outEdge.case;
+        if (outEdge.port) replacement.port = outEdge.port;
+        rule.edges.push(replacement);
+      } else if (rule.entry === nodeId && outgoing.length) {
+        rule.entry = outgoing[0].to;
+      }
+    }
+    rule.nodes = (rule.nodes || []).filter((item) => item.id !== nodeId);
+    rule.edges = (rule.edges || []).filter((edge) => edge.from !== nodeId && edge.to !== nodeId);
+    if (rule.entry === nodeId) {
+      rule.entry = rule.nodes.length ? rule.nodes[0].id : "";
+    }
+    (rule.nodes || []).forEach((item) => {
+      if (item.type === "parser_apply" && item.parser_entry === nodeId) {
+        item.parser_entry = "";
+      }
+    });
+    selectedNodeId = "rule";
+    renderAll();
+  }
+
+  function renderNodeHeader(host, rule, node) {
+    const info = document.createElement("p");
+    info.className = "note";
+    info.textContent = "Node " + node.id + " · " + node.type;
+    host.appendChild(info);
+  }
+
+  function renderNodeActions(host, rule, node) {
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+    const json = document.createElement("button");
+    json.type = "button";
+    json.textContent = "Node JSON";
+    json.onclick = () => openJsonEditor("node", rule, node);
+    actions.appendChild(json);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "danger";
+    del.textContent = "Delete node";
+    del.onclick = () => deleteNode(rule, node.id);
+    actions.appendChild(del);
+    host.appendChild(actions);
+  }
+
+  function renderParserNodePanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    const fieldInput = document.createElement("input");
+    fieldInput.type = "text";
+    fieldInput.value = node.field || "";
+    fieldInput.oninput = () => { node.field = fieldInput.value.trim(); };
+    fieldInput.onchange = () => rebuildFlow();
+    host.appendChild(field("Field", fieldInput));
+
+    const parserOptions = Object.keys(extractorSchemas);
+    const parserLabels = {};
+    parserOptions.forEach((key) => { parserLabels[key] = extractorSchemas[key].label || key; });
+    const parser = labeledSelect(parserOptions, node.parser, parserLabels, (value) => {
+      node.parser = value;
+      rebuildFlow();
+      renderFlowPanel();
+    });
+    host.appendChild(field("Parser", parser));
+
+    const source = labeledSelect(
+      ["text", "group", "literal", "param"],
+      node.source || "text",
+      { text: "Whole text", group: "Named regex group", literal: "Fixed value", param: "Rule param" },
+      (value) => {
+        node.source = value;
+        renderFlowPanel();
+      }
+    );
+    host.appendChild(field("Source", source));
+
+    if (node.source === "group") {
+      const group = document.createElement("input");
+      group.type = "text";
+      group.value = node.group || "";
+      group.oninput = () => { node.group = group.value; };
+      host.appendChild(field("Named group", group));
+    } else if (node.source === "literal" || node.source === "param") {
+      const value = document.createElement("input");
+      value.type = "text";
+      value.value = node.value === undefined ? "" : String(node.value);
+      value.oninput = () => { node.value = value.value; };
+      host.appendChild(field(node.source === "param" ? "Param name" : "Fixed value", value));
+    }
+
+    const transform = labeledSelect(
+      ["", ...transforms],
+      node.transform || "",
+      {},
+      (value) => { node.transform = value || undefined; }
+    );
+    host.appendChild(field("Transform", transform));
+
+    const required = inlineCheckbox("", node.required, (checked) => { node.required = checked; });
+    host.appendChild(field("Required", required));
+
+    const defaultValue = document.createElement("input");
+    defaultValue.type = "text";
+    defaultValue.value = node.default === undefined || node.default === null ? "" : String(node.default);
+    defaultValue.oninput = () => { node.default = defaultValue.value; };
+    host.appendChild(field("Default value", defaultValue));
+
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function defaultParserNode(type) {
+    if (type === "parser_apply") {
+      return { type, field: "value", parser_entry: "", required: false, default: "" };
+    }
+    if (type === "parser_literal") {
+      return { type, value: "", ignore_case: false };
+    }
+    if (type === "parser_regex") {
+      return { type, pattern: "", group: "0" };
+    }
+    if (type === "parser_builtin") {
+      return { type, parser: "ru_duration" };
+    }
+    if (type === "parser_many") {
+      return { type, min: 0, max: 100 };
+    }
+    if (type === "parser_map") {
+      return { type, transform: "int" };
+    }
+    if (type === "parser_capture") {
+      return { type, field: "value" };
+    }
+    return { type };
+  }
+
+  function uniqueNodeId(rule, base) {
+    let candidate = base;
+    let index = 2;
+    while (nodeById(rule, candidate)) {
+      candidate = base + "_" + index;
+      index += 1;
+    }
+    return candidate;
+  }
+
+  function addParserNode(rule, type) {
+    const node = defaultParserNode(type);
+    node.id = uniqueNodeId(rule, "p_" + type.replace("parser_", ""));
+    rule.nodes = rule.nodes || [];
+    rule.nodes.push(node);
+    if (type === "parser_apply") {
+      const literal = defaultParserNode("parser_literal");
+      literal.id = uniqueNodeId(rule, "p_literal");
+      rule.nodes.push(literal);
+      node.parser_entry = literal.id;
+      const previousEntry = rule.entry;
+      rule.entry = node.id;
+      rule.edges = rule.edges || [];
+      if (previousEntry) {
+        rule.edges.push({ from: node.id, to: previousEntry });
+      }
+      selectedNodeId = literal.id;
+    } else {
+      selectedNodeId = node.id;
+    }
+    renderAll();
+  }
+
+  function nextParserPort(rule, parentId, prefix) {
+    const used = (rule.edges || [])
+      .filter((edge) => edge.from === parentId && String(edge.port || "").startsWith(prefix))
+      .map((edge) => Number(String(edge.port || "").split(":").pop()))
+      .filter((value) => !Number.isNaN(value));
+    let index = 0;
+    while (used.includes(index)) index += 1;
+    return prefix + ":" + index;
+  }
+
+  function addParserChild(rule, parentId, prefix, type) {
+    const child = defaultParserNode(type);
+    child.id = uniqueNodeId(rule, "p_" + type.replace("parser_", ""));
+    rule.nodes = rule.nodes || [];
+    rule.nodes.push(child);
+    rule.edges = rule.edges || [];
+    rule.edges.push({ from: parentId, to: child.id, port: nextParserPort(rule, parentId, prefix) });
+    selectedNodeId = child.id;
+    renderAll();
+  }
+
+  function renderParserChildren(rule, node, prefix, host) {
+    const title = document.createElement("h4");
+    title.textContent = prefix === "branch:" ? "Branches" : "Items";
+    title.style.marginTop = "14px";
+    host.appendChild(title);
+    const edges = (rule.edges || []).filter(
+      (edge) => edge.from === node.id && String(edge.port || "").startsWith(prefix)
+    );
+    edges.forEach((edge) => {
+      const row = document.createElement("div");
+      row.className = "extract-row";
+      const port = document.createElement("input");
+      port.type = "text";
+      port.value = edge.port || "";
+      port.onchange = () => { edge.port = port.value; renderFlowPanel(); };
+      row.appendChild(field("Port", port));
+      const target = document.createElement("select");
+      (rule.nodes || []).forEach((candidate) => {
+        if (!PARSER_EXPRESSION_TYPES.includes(candidate.type)) return;
+        const option = document.createElement("option");
+        option.value = candidate.id;
+        option.textContent = candidate.id + " · " + candidate.type;
+        if (candidate.id === edge.to) option.selected = true;
+        target.appendChild(option);
+      });
+      target.onchange = () => { edge.to = target.value; renderFlowPanel(); };
+      row.appendChild(field("Target", target));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Remove";
+      remove.onclick = () => {
+        rule.edges = rule.edges.filter((item) => item !== edge);
+        renderFlowPanel();
+        rebuildFlow();
+      };
+      row.appendChild(remove);
+      host.appendChild(row);
+    });
+    const addRow = document.createElement("div");
+    addRow.className = "bar";
+    const typeSelect = labeledSelect(
+      PARSER_EXPRESSION_TYPES,
+      "parser_literal",
+      {
+        parser_literal: "literal",
+        parser_regex: "regex",
+        parser_lexicon: "lexicon",
+        parser_search: "search",
+        parser_ref: "parser ref",
+        parser_const: "const",
+        parser_nonempty: "nonempty",
+        parser_text: "text",
+        parser_group: "group",
+        parser_param: "param",
+        parser_digits: "digits",
+        parser_number_words: "number words",
+        parser_aggregate: "aggregate",
+        parser_default: "default",
+        parser_regex_replace: "regex replace",
+        parser_sequence: "sequence",
+        parser_choice: "choice",
+        parser_optional: "optional",
+        parser_many: "many",
+        parser_map: "map",
+        parser_capture: "capture",
+        parser_end: "end",
+      },
+      () => {}
+    );
+    addRow.appendChild(typeSelect);
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Add child";
+    add.onclick = () => addParserChild(rule, node.id, prefix, typeSelect.value);
+    addRow.appendChild(add);
+    host.appendChild(addRow);
+  }
+
+  function parserTransformSelect(node, host) {
+    const transform = labeledSelect(
+      ["", ...transforms],
+      node.transform || "",
+      {},
+      (value) => {
+        if (value) node.transform = value;
+        else delete node.transform;
+      }
+    );
+    host.appendChild(field("Transform", transform));
+  }
+
+  function renderParserApplyPanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    const fieldInput = document.createElement("input");
+    fieldInput.type = "text";
+    fieldInput.value = node.field || "";
+    fieldInput.oninput = () => { node.field = fieldInput.value.trim(); };
+    host.appendChild(field("Field", fieldInput));
+
+    const expressionNodes = (rule.nodes || []).filter((candidate) =>
+      PARSER_EXPRESSION_TYPES.includes(candidate.type)
+    );
+    const entry = document.createElement("select");
+    expressionNodes.forEach((candidate) => {
+      const option = document.createElement("option");
+      option.value = candidate.id;
+      option.textContent = candidate.id + " · " + candidate.type;
+      if (candidate.id === node.parser_entry) option.selected = true;
+      entry.appendChild(option);
+    });
+    entry.onchange = () => { node.parser_entry = entry.value; rebuildFlow(); };
+    host.appendChild(field("Parser expression root", entry));
+    if (!expressionNodes.length) {
+      const create = document.createElement("button");
+      create.type = "button";
+      create.textContent = "Create literal input";
+      create.onclick = () => {
+        const literal = defaultParserNode("parser_literal");
+        literal.id = uniqueNodeId(rule, "p_literal");
+        rule.nodes.push(literal);
+        node.parser_entry = literal.id;
+        selectedNodeId = literal.id;
+        renderAll();
+      };
+      host.appendChild(create);
+    }
+
+    const required = inlineCheckbox("", node.required, (checked) => { node.required = checked; });
+    host.appendChild(field("Required", required));
+    const defaultValue = document.createElement("input");
+    defaultValue.type = "text";
+    defaultValue.value = node.default === undefined || node.default === null ? "" : String(node.default);
+    defaultValue.oninput = () => { node.default = defaultValue.value; };
+    host.appendChild(field("Default value", defaultValue));
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function renderParserExpressionPanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    if (node.type === "parser_ref") {
+      const options = Object.keys(parserPrograms);
+      if (!options.length) {
+        const note = document.createElement("p");
+        note.className = "note";
+        note.textContent = "No parser programs loaded. Use Parser library JSON on the rule node.";
+        host.appendChild(note);
+      } else {
+        const select = labeledSelect(options, node.parser || options[0], {}, (value) => {
+          node.parser = value;
+          rebuildFlow();
+        });
+        host.appendChild(field("Parser program", select));
+      }
+    } else if (node.type === "parser_lexicon") {
+      const values = document.createElement("textarea");
+      values.rows = 8;
+      values.value = JSON.stringify(node.values || {}, null, 2);
+      values.oninput = () => {
+        try { node.values = JSON.parse(values.value); } catch (_) {}
+      };
+      host.appendChild(field("Values JSON", values));
+      const scan = inlineCheckbox("", node.scan, (checked) => { node.scan = checked; });
+      host.appendChild(field("Scan anywhere", scan));
+      const prefix = inlineCheckbox("", node.prefix_match, (checked) => { node.prefix_match = checked; });
+      host.appendChild(field("Prefix match", prefix));
+      const ignore = inlineCheckbox("", node.ignore_case, (checked) => { node.ignore_case = checked; });
+      host.appendChild(field("Ignore case", ignore));
+    } else if (node.type === "parser_search") {
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_regex_replace") {
+      const pattern = document.createElement("input");
+      pattern.type = "text";
+      pattern.value = node.pattern || "";
+      pattern.oninput = () => { node.pattern = pattern.value; };
+      host.appendChild(field("Pattern", pattern));
+      const replacement = document.createElement("input");
+      replacement.type = "text";
+      replacement.value = node.replacement === undefined ? "" : node.replacement;
+      replacement.oninput = () => { node.replacement = replacement.value; };
+      host.appendChild(field("Replacement", replacement));
+      const ignore = inlineCheckbox("", node.ignore_case, (checked) => { node.ignore_case = checked; });
+      host.appendChild(field("Ignore case", ignore));
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_const" || node.type === "parser_default") {
+      const value = document.createElement("input");
+      value.type = "text";
+      value.value = node.value === undefined ? "" : String(node.value);
+      value.oninput = () => { node.value = value.value; };
+      host.appendChild(field("Value", value));
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_nonempty") {
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_text") {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Returns the full input text without consuming it.";
+      host.appendChild(note);
+    } else if (node.type === "parser_group") {
+      const group = document.createElement("input");
+      group.type = "text";
+      group.value = node.group || "";
+      group.oninput = () => { node.group = group.value; };
+      host.appendChild(field("Named group", group));
+    } else if (node.type === "parser_param") {
+      const param = document.createElement("input");
+      param.type = "text";
+      param.value = node.param || "";
+      param.oninput = () => { node.param = param.value; };
+      host.appendChild(field("Param name", param));
+    } else if (node.type === "parser_digits") {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Matches digits and returns an integer.";
+      host.appendChild(note);
+    } else if (node.type === "parser_number_words") {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Matches Russian number words and returns an integer.";
+      host.appendChild(note);
+    } else if (node.type === "parser_aggregate") {
+      const op = labeledSelect(
+        ["sum", "product", "first", "join"],
+        node.op || "sum",
+        {},
+        (value) => { node.op = value; }
+      );
+      host.appendChild(field("Operation", op));
+      const separator = document.createElement("input");
+      separator.type = "text";
+      separator.value = node.separator === undefined ? " " : node.separator;
+      separator.oninput = () => { node.separator = separator.value; };
+      host.appendChild(field("Join separator", separator));
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_literal") {
+      const value = document.createElement("input");
+      value.type = "text";
+      value.value = node.value || "";
+      value.oninput = () => { node.value = value.value; };
+      host.appendChild(field("Literal text", value));
+      const ignore = inlineCheckbox("", node.ignore_case, (checked) => { node.ignore_case = checked; });
+      host.appendChild(field("Ignore case", ignore));
+    } else if (node.type === "parser_regex") {
+      const pattern = document.createElement("input");
+      pattern.type = "text";
+      pattern.value = node.pattern || "";
+      pattern.oninput = () => { node.pattern = pattern.value; };
+      host.appendChild(field("Pattern", pattern));
+      const group = document.createElement("input");
+      group.type = "text";
+      group.value = node.group || "0";
+      group.oninput = () => { node.group = group.value; };
+      host.appendChild(field("Group", group));
+      const scan = inlineCheckbox("", node.scan, (checked) => { node.scan = checked; });
+      host.appendChild(field("Scan anywhere", scan));
+      const ignore = inlineCheckbox("", node.ignore_case, (checked) => { node.ignore_case = checked; });
+      host.appendChild(field("Ignore case", ignore));
+      parserTransformSelect(node, host);
+    } else if (node.type === "parser_builtin") {
+      const options = Object.keys(extractorSchemas);
+      const labels = {};
+      options.forEach((key) => { labels[key] = extractorSchemas[key].label || key; });
+      const parser = labeledSelect(options, node.parser || "", labels, (value) => {
+        node.parser = value;
+      });
+      host.appendChild(field("Parser", parser));
+      parserTransformSelect(node, host);
+    } else if (node.type === "parser_sequence") {
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_choice") {
+      renderParserChildren(rule, node, "branch:", host);
+    } else if (node.type === "parser_optional") {
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_many") {
+      const minimum = document.createElement("input");
+      minimum.type = "number";
+      minimum.value = Number(node.min || 0);
+      minimum.oninput = () => { node.min = Number(minimum.value || 0); };
+      host.appendChild(field("Minimum repeats", minimum));
+      const maximum = document.createElement("input");
+      maximum.type = "number";
+      maximum.value = Number(node.max || 100);
+      maximum.oninput = () => { node.max = Number(maximum.value || 100); };
+      host.appendChild(field("Maximum repeats", maximum));
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_map") {
+      parserTransformSelect(node, host);
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_capture") {
+      const fieldName = document.createElement("input");
+      fieldName.type = "text";
+      fieldName.value = node.field || "";
+      fieldName.oninput = () => { node.field = fieldName.value.trim(); };
+      host.appendChild(field("Capture field", fieldName));
+      renderParserChildren(rule, node, "item:", host);
+    } else if (node.type === "parser_end") {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Matches only at the end of the input.";
+      host.appendChild(note);
+    }
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function renderParserBuilder(rule, host) {
+    const block = document.createElement("div");
+    block.className = "settings-block";
+    const title = document.createElement("h4");
+    title.textContent = "Custom parser nodes";
+    block.appendChild(title);
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Inline parser combinators. Use parser_apply to store the result and continue the main flow.";
+    block.appendChild(note);
+    const labels = {
+      parser_apply: "apply / capture field",
+      parser_literal: "literal",
+      parser_regex: "regex",
+      parser_lexicon: "lexicon",
+      parser_search: "search",
+      parser_ref: "parser library ref",
+      parser_const: "constant",
+      parser_nonempty: "non-empty",
+      parser_text: "full text",
+      parser_group: "regex group",
+      parser_param: "rule param",
+      parser_digits: "digits",
+      parser_number_words: "number words",
+      parser_aggregate: "aggregate",
+      parser_default: "default",
+      parser_regex_replace: "regex replace",
+      parser_sequence: "sequence",
+      parser_choice: "choice",
+      parser_optional: "optional",
+      parser_many: "many",
+      parser_map: "map transform",
+      parser_capture: "capture field",
+      parser_end: "end of input",
+    };
+    const select = labeledSelect(PARSER_ALL_TYPES, "parser_apply", labels, () => {});
+    block.appendChild(field("Node type", select));
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Add parser node";
+    add.onclick = () => addParserNode(rule, select.value);
+    block.appendChild(add);
+    host.appendChild(block);
+  }
+
+  function routerKey(selector) {
+    selector = selector || {};
+    return selector.field || selector.param || selector.config || selector.parser || selector.selector || "";
+  }
+
+  function renderRouterNodePanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    const selector = node.selector || {};
+    let source = selector.field ? "field" : selector.param ? "param" : selector.config ? "param" : selector.parser ? "parser" : selector.selector ? "selector" : "field";
+    const sourceSelect = labeledSelect(
+      ["field", "param", "parser", "selector"],
+      source,
+      { field: "Parser field", param: "Rule param", parser: "Parser directly", selector: "Selector function" },
+      (value) => {
+        const key = routerKey(node.selector);
+        node.selector = { default: (node.selector || {}).default || "missing" };
+        node.selector[value] = key || "";
+        renderFlowPanel();
+      }
+    );
+    host.appendChild(field("Selector source", sourceSelect));
+
+    const key = document.createElement("input");
+    key.type = "text";
+    key.value = routerKey(selector);
+    key.oninput = () => {
+      const currentSource = node.selector.field ? "field" : node.selector.param ? "param" : node.selector.config ? "param" : node.selector.parser ? "parser" : "selector";
+      node.selector[currentSource] = key.value.trim();
+    };
+    host.appendChild(field("Selector key", key));
+
+    const def = document.createElement("input");
+    def.type = "text";
+    def.value = selector.default || "";
+    def.oninput = () => { node.selector.default = def.value; };
+    host.appendChild(field("Default case", def));
+
+    const casesTitle = document.createElement("h4");
+    casesTitle.textContent = "Router cases";
+    casesTitle.style.marginTop = "14px";
+    host.appendChild(casesTitle);
+    const cases = (rule.edges || []).filter((edge) => edge.from === node.id && edge.case !== undefined);
+    cases.forEach((edge) => {
+      const row = document.createElement("div");
+      row.className = "extract-row";
+      const name = document.createElement("input");
+      name.type = "text";
+      name.value = edge.case;
+      name.oninput = () => { edge.case = name.value; };
+      row.appendChild(field("Case", name));
+      const target = document.createElement("select");
+      (rule.nodes || []).forEach((candidate) => {
+        if (candidate.id === node.id) return;
+        const option = document.createElement("option");
+        option.value = candidate.id;
+        option.textContent = candidate.id + " · " + candidate.type;
+        if (candidate.id === edge.to) option.selected = true;
+        target.appendChild(option);
+      });
+      target.onchange = () => { edge.to = target.value; rebuildFlow(); };
+      row.appendChild(field("Target", target));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Remove case";
+      remove.onclick = () => {
+        rule.edges = rule.edges.filter((item) => item !== edge);
+        renderFlowPanel();
+        rebuildFlow();
+      };
+      row.appendChild(remove);
+      host.appendChild(row);
+    });
+    const addCase = document.createElement("button");
+    addCase.type = "button";
+    addCase.textContent = "Add case";
+    addCase.onclick = () => {
+      const target = (rule.nodes || []).find((candidate) => candidate.id !== node.id);
+      if (!target) return;
+      rule.edges = rule.edges || [];
+      rule.edges.push({ from: node.id, case: "case", to: target.id });
+      renderFlowPanel();
+      rebuildFlow();
+    };
+    host.appendChild(addCase);
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function normalizeBinding(value) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      return Object.assign({}, value);
+    }
+    return { literal: value === undefined || value === null ? "" : value };
+  }
+
+  function bindingSource(binding) {
+    const value = normalizeBinding(binding);
+    if (value.field !== undefined) return "field";
+    if (value.param !== undefined || value.config !== undefined) return "param";
+    if (value.parser !== undefined) return "parser";
+    if (value.selector !== undefined) return "selector";
+    if (value.text) return "text";
+    return "literal";
+  }
+
+  function bindingKey(binding, source) {
+    const value = normalizeBinding(binding);
+    if (source === "field") return value.field || "";
+    if (source === "param") return value.param || value.config || "";
+    if (source === "parser") return value.parser || "";
+    if (source === "selector") return value.selector || "";
+    if (source === "literal") return value.literal === undefined ? "" : value.literal;
+    return "";
+  }
+
+  function setBindingSource(binding, source) {
+    const old = normalizeBinding(binding);
+    const next = {};
+    if (old.transform) next.transform = old.transform;
+    if (old.optional) next.optional = true;
+    if (old.default !== undefined) next.default = old.default;
+    if (source === "text") {
+      next.text = true;
+    } else if (source === "literal") {
+      next.literal = "";
+    } else {
+      next[source] = "";
+    }
+    return next;
+  }
+
+  function renderBindingEditor(labelText, binding, onChange) {
+    const current = normalizeBinding(binding);
+    const source = bindingSource(current);
+    const wrapper = document.createElement("div");
+    wrapper.className = "binding-editor";
+    const head = document.createElement("div");
+    head.className = "binding-head";
+    const title = document.createElement("strong");
+    title.textContent = labelText || "Binding";
+    head.appendChild(title);
+    wrapper.appendChild(head);
+
+    const sourceSelect = labeledSelect(
+      ["field", "param", "parser", "selector", "literal", "text"],
+      source,
+      {
+        field: "Parser field",
+        param: "Rule param",
+        parser: "Parser",
+        selector: "Selector",
+        literal: "Literal",
+        text: "Whole text",
+      },
+      (value) => {
+        onChange(setBindingSource(current, value));
+        renderFlowPanel();
+      }
+    );
+    wrapper.appendChild(field("Source", sourceSelect));
+
+    const keyValue = bindingKey(current, source);
+    const grid = document.createElement("div");
+    grid.className = "binding-grid";
+    if (source === "parser") {
+      const options = Object.keys(extractorSchemas);
+      const labels = {};
+      options.forEach((key) => { labels[key] = extractorSchemas[key].label || key; });
+      const select = labeledSelect(options, keyValue, labels, (value) => {
+        const next = Object.assign({}, current);
+        delete next.field;
+        delete next.param;
+        delete next.config;
+        delete next.selector;
+        delete next.text;
+        next.parser = value;
+        onChange(next);
+        renderFlowPanel();
+      });
+      grid.appendChild(field("Parser", select));
+    } else if (source === "selector") {
+      const select = labeledSelect(selectors, keyValue, {}, (value) => {
+        const next = Object.assign({}, current);
+        delete next.field;
+        delete next.param;
+        delete next.config;
+        delete next.parser;
+        delete next.text;
+        next.selector = value;
+        onChange(next);
+        renderFlowPanel();
+      });
+      grid.appendChild(field("Selector", select));
+    } else if (source === "field" || source === "param") {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = keyValue;
+      input.oninput = () => {
+        const next = Object.assign({}, current);
+        if (source === "field") next.field = input.value.trim();
+        else next.param = input.value.trim();
+        onChange(next);
+      };
+      grid.appendChild(field(source === "field" ? "Field" : "Param", input));
+    } else if (source === "literal") {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = keyValue === undefined || keyValue === null ? "" : String(keyValue);
+      input.oninput = () => {
+        const next = Object.assign({}, current);
+        next.literal = input.value;
+        onChange(next);
+      };
+      grid.appendChild(field("Value", input));
+    }
+
+    const transform = labeledSelect(
+      ["", ...transforms],
+      current.transform || "",
+      {},
+      (value) => {
+        const next = Object.assign({}, current);
+        if (value) next.transform = value;
+        else delete next.transform;
+        onChange(next);
+      }
+    );
+    grid.appendChild(field("Transform", transform));
+
+    const optional = inlineCheckbox("Optional", current.optional, (checked) => {
+      const next = Object.assign({}, current);
+      if (checked) next.optional = true;
+      else delete next.optional;
+      onChange(next);
+    });
+    const optionalWrapper = document.createElement("div");
+    optionalWrapper.className = "panel-field binding-wide";
+    optionalWrapper.appendChild(optional);
+    grid.appendChild(optionalWrapper);
+
+    const defaultInput = document.createElement("input");
+    defaultInput.type = "text";
+    defaultInput.value = current.default === undefined || current.default === null ? "" : String(current.default);
+    defaultInput.oninput = () => {
+      const next = Object.assign({}, current);
+      next.default = defaultInput.value;
+      onChange(next);
+    };
+    grid.appendChild(field("Default", defaultInput));
+    wrapper.appendChild(grid);
+    return wrapper;
+  }
+
+  function renderBindingsTable(rule, node, key, host, labelText) {
+    node[key] = node[key] && typeof node[key] === "object" && !Array.isArray(node[key])
+      ? node[key]
+      : {};
+    const block = document.createElement("div");
+    block.className = "settings-block";
+    const title = document.createElement("h4");
+    title.textContent = labelText || key;
+    block.appendChild(title);
+    const entries = Object.entries(node[key]);
+    entries.forEach(([argName, binding]) => {
+      const row = document.createElement("div");
+      row.className = "binding-editor";
+      const head = document.createElement("div");
+      head.className = "binding-head";
+      const name = document.createElement("input");
+      name.type = "text";
+      name.value = argName;
+      name.onchange = () => {
+        const nextName = name.value.trim();
+        if (!nextName || nextName === argName) return;
+        const value = node[key][argName];
+        delete node[key][argName];
+        node[key][nextName] = value;
+        renderFlowPanel();
+      };
+      head.appendChild(name);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Remove";
+      remove.onclick = () => {
+        delete node[key][argName];
+        renderFlowPanel();
+      };
+      head.appendChild(remove);
+      row.appendChild(head);
+      row.appendChild(
+        renderBindingEditor("Binding", binding, (value) => {
+          node[key][argName] = value;
+        })
+      );
+      block.appendChild(row);
+    });
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Add binding";
+    add.onclick = () => {
+      let index = Object.keys(node[key]).length + 1;
+      let name = "arg" + index;
+      while (node[key][name] !== undefined) {
+        index += 1;
+        name = "arg" + index;
+      }
+      node[key][name] = { literal: "" };
+      renderFlowPanel();
+    };
+    block.appendChild(add);
+    host.appendChild(block);
+  }
+
+  function renderOptionalBinding(target, key, labelText, host, defaultBinding) {
+    if (target[key] === undefined) {
+      const add = document.createElement("button");
+      add.type = "button";
+      add.textContent = "Add " + labelText;
+      add.onclick = () => {
+        target[key] = defaultBinding;
+        renderFlowPanel();
+      };
+      host.appendChild(add);
+      return;
+    }
+    const wrapper = document.createElement("div");
+    wrapper.className = "settings-block";
+    const title = document.createElement("h4");
+    title.textContent = labelText;
+    wrapper.appendChild(title);
+    wrapper.appendChild(
+      renderBindingEditor(labelText, target[key], (value) => {
+        target[key] = value;
+      })
+    );
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "danger";
+    remove.textContent = "Remove " + labelText;
+    remove.onclick = () => {
+      delete target[key];
+      renderFlowPanel();
+    };
+    wrapper.appendChild(remove);
+    host.appendChild(wrapper);
+  }
+
+  function pathValue(value) {
+    return Array.isArray(value) ? value.join(", ") : (value === undefined ? "" : String(value));
+  }
+
+  function parsePath(value) {
+    const parts = String(value || "").split(",").map((part) => part.trim()).filter(Boolean);
+    if (!parts.length) return undefined;
+    return parts.length === 1 ? parts[0] : parts;
+  }
+
+  function renderResponseEditor(node, host) {
+    node.response = node.response && typeof node.response === "object" ? node.response : {};
+    const response = node.response;
+    const block = document.createElement("div");
+    block.className = "settings-block";
+    const title = document.createElement("h4");
+    title.textContent = "Response";
+    block.appendChild(title);
+    const path = document.createElement("input");
+    path.type = "text";
+    path.value = pathValue(response.path);
+    path.placeholder = "message, spoken, ...";
+    path.oninput = () => { response.path = parsePath(path.value); };
+    block.appendChild(field("Response path", path));
+
+    const statusTitle = document.createElement("h4");
+    statusTitle.textContent = "Status paths";
+    statusTitle.style.marginTop = "14px";
+    block.appendChild(statusTitle);
+    response.status_paths = response.status_paths && typeof response.status_paths === "object"
+      ? response.status_paths
+      : {};
+    Object.entries(response.status_paths).forEach(([status, statusPath]) => {
+      const row = document.createElement("div");
+      row.className = "extract-row";
+      const statusInput = document.createElement("input");
+      statusInput.type = "text";
+      statusInput.value = status;
+      statusInput.onchange = () => {
+        const nextStatus = statusInput.value.trim();
+        if (!nextStatus || nextStatus === status) return;
+        const value = response.status_paths[status];
+        delete response.status_paths[status];
+        response.status_paths[nextStatus] = value;
+        renderFlowPanel();
+      };
+      row.appendChild(field("Status", statusInput));
+      const pathInput = document.createElement("input");
+      pathInput.type = "text";
+      pathInput.value = pathValue(statusPath);
+      pathInput.oninput = () => { response.status_paths[status] = parsePath(pathInput.value); };
+      row.appendChild(field("Path", pathInput));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Remove";
+      remove.onclick = () => {
+        delete response.status_paths[status];
+        renderFlowPanel();
+      };
+      row.appendChild(remove);
+      block.appendChild(row);
+    });
+    const addStatus = document.createElement("button");
+    addStatus.type = "button";
+    addStatus.textContent = "Add status path";
+    addStatus.onclick = () => {
+      response.status_paths.ok = "message";
+      renderFlowPanel();
+    };
+    block.appendChild(addStatus);
+    renderOptionalBinding(response, "success_message", "Success message", block, { literal: "" });
+    renderOptionalBinding(response, "not_found_template", "Not found template", block, { literal: "" });
+    host.appendChild(block);
+  }
+
+  function renderActionNodePanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    if (node.type === "mcp_call") {
+      const server = document.createElement("input");
+      server.type = "text";
+      server.value = node.server || "assistant";
+      server.oninput = () => { node.server = server.value; };
+      host.appendChild(field("MCP server", server));
+      const tool = document.createElement("input");
+      tool.type = "text";
+      tool.value = node.tool || "";
+      tool.oninput = () => { node.tool = tool.value; };
+      host.appendChild(field("MCP tool", tool));
+      renderBindingsTable(rule, node, "args", host, "MCP arguments");
+      renderResponseEditor(node, host);
+      renderOptionalBinding(node, "missing_reply", "Missing reply", host, { literal: "" });
+    } else if (node.type === "ha_service") {
+      const domain = document.createElement("input");
+      domain.type = "text";
+      domain.value = node.domain || "";
+      domain.oninput = () => { node.domain = domain.value; };
+      host.appendChild(field("HA domain", domain));
+      const service = document.createElement("input");
+      service.type = "text";
+      service.value = node.service || "";
+      service.oninput = () => { node.service = service.value; };
+      host.appendChild(field("HA service", service));
+      if (node.entity === undefined) node.entity = { literal: "" };
+      host.appendChild(
+        renderBindingEditor("Entity", node.entity, (value) => { node.entity = value; })
+      );
+      renderBindingsTable(rule, node, "data", host, "Service data");
+      renderOptionalBinding(node, "reply", "Reply", host, { literal: "" });
+      renderOptionalBinding(node, "missing_reply", "Missing reply", host, { literal: "" });
+    } else if (node.type === "http_json") {
+      const endpoint = document.createElement("input");
+      endpoint.type = "text";
+      endpoint.value = node.endpoint || "";
+      endpoint.oninput = () => { node.endpoint = endpoint.value; };
+      host.appendChild(field("Endpoint", endpoint));
+      renderBindingsTable(rule, node, "body", host, "Request body");
+      renderOptionalBinding(node, "success_message", "Success message", host, { literal: "" });
+      renderOptionalBinding(node, "already_running_message", "Already running message", host, { literal: "" });
+      renderOptionalBinding(node, "not_configured_message", "Not configured message", host, { literal: "" });
+      renderOptionalBinding(node, "error_message", "Error message", host, { literal: "" });
+    } else if (node.type === "local") {
+      const handler = selectInput(localHandlers, node.handler || "", (value) => { node.handler = value; });
+      host.appendChild(field("Local handler", handler));
+    }
+    const summary = document.createElement("p");
+    summary.className = "note";
+    summary.textContent = "Advanced or unusual bindings can still be edited in Node JSON.";
+    host.appendChild(summary);
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function renderReplyNodePanel(host, rule, node) {
+    renderNodeHeader(host, rule, node);
+    node.message = node.message === undefined ? "" : node.message;
+    host.appendChild(
+      renderBindingEditor("Message", node.message, (value) => {
+        node.message = value;
+      })
+    );
+    const note = document.createElement("p");
+    note.className = "note";
+    note.textContent = "Literal source works like a normal reply text. Bindings can use parser fields, params, selectors, and templates.";
+    host.appendChild(note);
+    renderNodeActions(host, rule, node);
+    renderTestBench(host, rule);
+  }
+
+  function renderFlowPanel() {
+    const host = $("flowFields");
+    host.innerHTML = "";
+    const rule = selectedRuleId ? ruleById(selectedRuleId) : null;
+    if (!rule) {
+      $("flowTitle").textContent = "Select a rule";
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = "Choose a rule above to edit its graph.";
+      host.appendChild(note);
+      return;
+    }
+    if (!selectedNodeId || selectedNodeId === "rule") {
+      $("flowTitle").textContent = "Rule: " + rule.id;
+      renderRulePanel(host, rule);
+      return;
+    }
+    const node = nodeById(rule, selectedNodeId);
+    if (!node) {
+      selectedNodeId = "rule";
+      $("flowTitle").textContent = "Rule: " + rule.id;
+      renderRulePanel(host, rule);
+      return;
+    }
+    $("flowTitle").textContent = graphTypeLabel(node) + ": " + node.id;
+    if (node.type === "parser_apply") {
+      renderParserApplyPanel(host, rule, node);
+    } else if (node.type.startsWith("parser_") && node.type !== "parser") {
+      renderParserExpressionPanel(host, rule, node);
+    } else if (node.type === "parser") {
+      renderParserNodePanel(host, rule, node);
+    } else if (node.type === "router") {
+      renderRouterNodePanel(host, rule, node);
+    } else if (node.type === "reply") {
+      renderReplyNodePanel(host, rule, node);
+    } else {
+      renderActionNodePanel(host, rule, node);
+    }
+  }
+
+  function graphLayoutForRule(rule) {
+    const nodes = rule.nodes || [];
+    const edges = rule.edges || [];
+    const expressionIds = new Set(
+      nodes
+        .filter((node) => PARSER_EXPRESSION_TYPES.includes(node.type))
+        .map((node) => node.id)
+    );
+    const mainNodes = nodes.filter((node) => !expressionIds.has(node.id));
+    const mainEdges = edges.filter((edge) => !edge.port);
+    const expressionEdges = edges.filter((edge) => edge.port);
+    const applyNodes = nodes.filter(
+      (node) => node.type === "parser_apply" && node.parser_entry
+    );
+    const parserLinks = applyNodes.map((node) => ({
+      from: node.parser_entry,
+      to: node.id,
+      port: "parser",
+    }));
+    const outgoing = {};
+    mainEdges.forEach((edge) => {
+      (outgoing[edge.from] = outgoing[edge.from] || []).push(edge);
+    });
+    const depths = {};
+    const queue = [[rule.entry || (mainNodes[0] && mainNodes[0].id), 0]];
+    while (queue.length) {
+      const [id, depth] = queue.shift();
+      if (!id || depths[id] !== undefined) continue;
+      depths[id] = depth;
+      (outgoing[id] || []).forEach((edge) => {
+        if (depths[edge.to] === undefined) queue.push([edge.to, depth + 1]);
+      });
+    }
+    let maxDepth = 0;
+    mainNodes.forEach((node) => {
+      if (depths[node.id] === undefined) depths[node.id] = 0;
+      maxDepth = Math.max(maxDepth, depths[node.id]);
+    });
+    const groups = {};
+    mainNodes.forEach((node) => {
+      const depth = depths[node.id] || 0;
+      (groups[depth] = groups[depth] || []).push(node);
+    });
+    let maxGroup = 1;
+    Object.values(groups).forEach((group) => {
+      maxGroup = Math.max(maxGroup, group.length);
+    });
+    const expressionOutgoing = {};
+    expressionEdges.forEach((edge) => {
+      (expressionOutgoing[edge.from] = expressionOutgoing[edge.from] || []).push(edge);
+    });
+    let maxExpressionDepth = 0;
+    applyNodes.forEach((applyNode) => {
+      const visited = new Set();
+      const exprQueue = [[applyNode.parser_entry, 0]];
+      while (exprQueue.length) {
+        const [id, depth] = exprQueue.shift();
+        if (!id || visited.has(id)) continue;
+        visited.add(id);
+        maxExpressionDepth = Math.max(maxExpressionDepth, depth);
+        (expressionOutgoing[id] || []).forEach((edge) => {
+          if (!visited.has(edge.to)) exprQueue.push([edge.to, depth + 1]);
+        });
+      }
+    });
+    const rowGap = 58;
+    const xGap = 210;
+    const xStart = 240;
+    const height = Math.max(
+      180,
+      (maxGroup - 1) * rowGap + 100,
+      maxExpressionDepth * 70 + 190
+    );
+    return {
+      nodes,
+      mainNodes,
+      expressionIds,
+      expressionEdges,
+      applyNodes,
+      parserLinks,
+      mainEdges,
+      outgoing,
+      depths,
+      groups,
+      maxDepth,
+      height,
+      rowGap,
+      xGap,
+      xStart,
+    };
+  }
+
+  function rebuildFlow() {
+    if (!cy) initCytoscape();
+    if (!cy) return;
+    cy.elements().remove();
+    renderRuleSelect();
+    const scoped = flowScope === "all"
+      ? sortedRules()
+      : [ruleById(flowScope)].filter(Boolean);
+    if (!scoped.length) {
+      $("flowCanvas").style.height = "1180px";
+      $("flowPanel").style.height = "1180px";
+      cy.resize();
+      return;
+    }
+    const elements = [];
+    let edgeIndex = 0;
+    const addEdge = (source, target, label, classes) => {
+      elements.push({
+        data: { id: "e:" + edgeIndex++, source, target, label },
+        classes,
+      });
+    };
+    const layouts = scoped.map((rule) => ({ rule, layout: graphLayoutForRule(rule) }));
+    const bandGap = 70;
+    let totalHeight = 0;
+    layouts.forEach((item, index) => {
+      totalHeight += item.layout.height + (index ? bandGap : 0);
+    });
+    const canvasHeight = Math.max(1180, totalHeight + 260);
+    $("flowCanvas").style.height = canvasHeight + "px";
+    $("flowPanel").style.height = canvasHeight + "px";
+    cy.resize();
+
+    const startY = 50;
+    let yCursor = 130;
+    elements.push({ data: { id: "start", label: "Запрос" }, position: { x: 70, y: startY }, classes: "start", grabbable: false });
+    const ruleNodeIds = [];
+
+    layouts.forEach(({ rule, layout }, ruleIndex) => {
+      const centerY = yCursor + layout.height / 2;
+      const ruleNodeId = "r:" + rule.id;
+      elements.push({
+        data: {
+          id: ruleNodeId,
+          label: rule.id + "\nrule · " + rule.priority + " · " + ((rule.match || {}).type || "any"),
+          ruleId: rule.id,
+          nodeId: "rule",
+        },
+        position: { x: 70, y: centerY },
+        classes: "rule",
+        grabbable: false,
+      });
+      if (ruleIndex === 0) {
+        addEdge("start", ruleNodeId, "", "false");
+      } else {
+        addEdge(ruleNodeIds[ruleIndex - 1], ruleNodeId, "нет", "false");
+      }
+      ruleNodeIds.push(ruleNodeId);
+      if (rule.entry) {
+        addEdge(ruleNodeId, "n:" + rule.id + ":" + rule.entry, "да", "true");
+      }
+
+      const nodePositions = {};
+      Object.keys(layout.groups).map(Number).sort((a, b) => a - b).forEach((depth) => {
+        const group = layout.groups[depth];
+        group.forEach((node, index) => {
+          const y = centerY + (index - (group.length - 1) / 2) * layout.rowGap;
+          const x = layout.xStart + depth * layout.xGap;
+          nodePositions[node.id] = { x, y };
+          elements.push({
+            data: {
+              id: "n:" + rule.id + ":" + node.id,
+              label: graphNodeLabel(node),
+              ruleId: rule.id,
+              nodeId: node.id,
+              kind: node.type,
+            },
+            position: { x, y },
+            classes: graphNodeClass(node),
+            grabbable: false,
+          });
+        });
+      });
+
+      const expressionOutgoing = {};
+      layout.expressionEdges.forEach((edge) => {
+        (expressionOutgoing[edge.from] = expressionOutgoing[edge.from] || []).push(edge);
+      });
+      const expressionPositions = {};
+      layout.applyNodes.forEach((applyNode) => {
+        if (!applyNode.parser_entry) return;
+        const applyPosition = nodePositions[applyNode.id];
+        if (!applyPosition) return;
+        const baseX = applyPosition.x;
+        const baseY = applyPosition.y + 90;
+        const depths = {};
+        const queue = [[applyNode.parser_entry, 0]];
+        while (queue.length) {
+          const [id, depth] = queue.shift();
+          if (!id || depths[id] !== undefined) continue;
+          depths[id] = depth;
+          (expressionOutgoing[id] || []).forEach((edge) => {
+            if (depths[edge.to] === undefined) queue.push([edge.to, depth + 1]);
+          });
+        }
+        const groups = {};
+        Object.keys(depths).forEach((id) => {
+          const depth = depths[id];
+          (groups[depth] = groups[depth] || []).push(id);
+        });
+        Object.keys(groups).map(Number).sort((a, b) => a - b).forEach((depth) => {
+          const group = groups[depth];
+          group.forEach((id, index) => {
+            if (expressionPositions[id]) return;
+            const node = layout.nodes.find((item) => item.id === id);
+            if (!node) return;
+            const x = baseX + (index - (group.length - 1) / 2) * 170;
+            const y = baseY + depth * 70;
+            expressionPositions[id] = { x, y };
+            elements.push({
+              data: {
+                id: "n:" + rule.id + ":" + node.id,
+                label: graphNodeLabel(node),
+                ruleId: rule.id,
+                nodeId: node.id,
+                kind: node.type,
+              },
+              position: { x, y },
+              classes: graphNodeClass(node),
+              grabbable: false,
+            });
+          });
+        });
+      });
+
+      let orphanIndex = 0;
+      layout.nodes
+        .filter((node) => layout.expressionIds.has(node.id) && !expressionPositions[node.id])
+        .forEach((node) => {
+          const x = layout.xStart + 160;
+          const y = centerY + 190 + orphanIndex * 60;
+          orphanIndex += 1;
+          expressionPositions[node.id] = { x, y };
+          elements.push({
+            data: {
+              id: "n:" + rule.id + ":" + node.id,
+              label: graphNodeLabel(node),
+              ruleId: rule.id,
+              nodeId: node.id,
+              kind: node.type,
+            },
+            position: { x, y },
+            classes: graphNodeClass(node),
+            grabbable: false,
+          });
+        });
+
+      layout.mainEdges.forEach((edge) => {
+        addEdge(
+          "n:" + rule.id + ":" + edge.from,
+          "n:" + rule.id + ":" + edge.to,
+          edge.case || "",
+          "true"
+        );
+      });
+      layout.expressionEdges.forEach((edge) => {
+        addEdge(
+          "n:" + rule.id + ":" + edge.from,
+          "n:" + rule.id + ":" + edge.to,
+          edge.port || "",
+          "true parser-edge"
+        );
+      });
+      layout.parserLinks.forEach((link) => {
+        addEdge(
+          "n:" + rule.id + ":" + link.from,
+          "n:" + rule.id + ":" + link.to,
+          "parser input",
+          "parser-link"
+        );
+      });
+      yCursor += layout.height + bandGap;
+    });
+
+    const fallbackY = yCursor - 20;
+    elements.push({ data: { id: "fallback", label: "LLM fallback" }, position: { x: 70, y: fallbackY }, classes: "fallback", grabbable: false });
+    addEdge(ruleNodeIds[ruleNodeIds.length - 1], "fallback", "нет", "false");
+
+    cy.add(elements);
+    cy.layout({ name: "preset" }).run();
+    cy.resize();
+    cy.fit(undefined, 30);
+    if (cy.zoom() > 1) {
+      cy.zoom(1);
+      cy.center();
+    }
+    if (selectedRuleId && selectedNodeId) {
+      const id = selectedNodeId === "rule"
+        ? "r:" + selectedRuleId
+        : "n:" + selectedRuleId + ":" + selectedNodeId;
+      const selected = cy.getElementById(id);
+      if (selected && selected.length) selected.select();
+    }
+  }
+
+  function moveRule(rule, direction) {
+    const ordered = sortedRules();
+    const index = ordered.indexOf(rule);
+    if (index < 0) return;
+    const otherIndex = index + direction;
+    if (otherIndex < 0 || otherIndex >= ordered.length) return;
+    const other = ordered[otherIndex];
+    const tmp = rule.priority;
+    rule.priority = other.priority;
+    other.priority = tmp;
+    selectedRuleId = rule.id;
+    sortRulesInPlace();
+    renderRuleSelect();
+    rebuildFlow();
+    renderFlowPanel();
+  }
+
+  function sortRulesInPlace() {
+    rules.sort((a, b) => {
+      const p = Number(b.priority || 0) - Number(a.priority || 0);
+      return p !== 0 ? p : String(a.id).localeCompare(String(b.id));
+    });
+  }
+
+  function openJsonEditor(mode, rule, node) {
+    jsonEditorMode = mode;
+    jsonEditorTarget = { rule, nodeId: node ? node.id : null };
+    const title = $("definitionTitle");
+    const note = $("definitionNote");
+    if (mode === "graph") {
+      if (title) title.textContent = "Rule graph JSON";
+      if (note) note.textContent = "Add or remove nodes and edges here. The rule is saved with the Save button.";
+      $("definitionJson").value = JSON.stringify({
+        entry: rule.entry || "",
+        nodes: rule.nodes || [],
+        edges: rule.edges || [],
+        params: rule.params || {},
+      }, null, 2);
+    } else if (mode === "library") {
+      if (title) title.textContent = "Parser library JSON";
+      if (note) note.textContent = "Reusable combinator parser programs. Changes affect every parser_ref node.";
+      $("definitionJson").value = JSON.stringify({ parsers: parserPrograms }, null, 2);
+    } else {
+      if (title) title.textContent = "Node JSON";
+      if (note) note.textContent = "Edit this node only. The rule is saved with the Save button.";
+      $("definitionJson").value = JSON.stringify(node, null, 2);
+    }
+    $("definitionResult").textContent = "";
+    $("definitionModal").classList.remove("hidden");
+  }
+
+  function closeJsonEditor() {
+    $("definitionModal").classList.add("hidden");
+    jsonEditorMode = null;
+    jsonEditorTarget = null;
+  }
+
+  async function saveJsonEditor() {
+    if (!jsonEditorMode || !jsonEditorTarget) return;
+    let data;
+    try {
+      data = JSON.parse($("definitionJson").value);
+    } catch (error) {
+      $("definitionResult").textContent = "Invalid JSON: " + error.message;
+      return;
+    }
+    if (jsonEditorMode === "library") {
+      $("definitionResult").textContent = "Saving...";
+      try {
+        const parsers = data.parsers && typeof data.parsers === "object" ? data.parsers : data;
+        const response = await api("PUT", "/admin/api/parsers", { parsers });
+        parserPrograms = response.parsers || parsers;
+        $("definitionResult").textContent = "Parser library saved.";
+        closeJsonEditor();
+        renderAll();
+      } catch (error) {
+        $("definitionResult").textContent = "Error: " + error.message;
+      }
+      return;
+    }
+    const rule = jsonEditorTarget.rule;
+    if (jsonEditorMode === "graph") {
+      rule.entry = data.entry || ((data.nodes || [])[0] || {}).id || "";
+      rule.nodes = Array.isArray(data.nodes) ? data.nodes : [];
+      rule.edges = Array.isArray(data.edges) ? data.edges : [];
+      rule.params = data.params && typeof data.params === "object" ? data.params : {};
+      selectedNodeId = "rule";
+    } else {
+      const oldId = jsonEditorTarget.nodeId;
+      const index = (rule.nodes || []).findIndex((node) => node.id === oldId);
+      if (index < 0) {
+        $("definitionResult").textContent = "Node no longer exists.";
+        return;
+      }
+      const newId = data.id || oldId;
+      rule.nodes[index] = data;
+      if (newId !== oldId) {
+        rule.nodes[index].id = newId;
+        (rule.edges || []).forEach((edge) => {
+          if (edge.from === oldId) edge.from = newId;
+          if (edge.to === oldId) edge.to = newId;
+        });
+        if (rule.entry === oldId) rule.entry = newId;
+        selectedNodeId = newId;
+      }
+    }
+    closeJsonEditor();
+    sortRulesInPlace();
+    renderAll();
+  }
+
+  function escapeRegex(value) {
+    return String(value || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function buildRegex(blocks) {
+    return blocks.map((block) => {
+      const value = block.value || "";
+      switch (block.type) {
+        case "literal": return escapeRegex(value);
+        case "any_of": return "(?:" + value.split(",").map((part) => escapeRegex(part.trim())).filter(Boolean).join("|") + ")";
+        case "optional": return "(?:" + escapeRegex(value) + ")?";
+        case "digits": return "\\d+";
+        case "word": return "[а-яa-z]+";
+        case "space": return "\\s+";
+        case "start": return "^";
+        case "end": return "$";
+        case "boundary": return "\\b";
+        case "group": return "(?:" + escapeRegex(value) + ")";
+        default: return "";
+      }
+    }).join("");
+  }
+
+  const REGEX_TYPES = [
+    ["literal", "Текст"],
+    ["any_of", "Любой из (через запятую)"],
+    ["optional", "Необязательный текст"],
+    ["group", "Группа (текст)"],
+    ["digits", "Цифры"],
+    ["word", "Слово"],
+    ["space", "Пробелы"],
+    ["start", "Начало"],
+    ["end", "Конец"],
+    ["boundary", "Граница слова"],
+  ];
+
+  function regexTypeHasValue(type) {
+    return ["literal", "any_of", "optional", "group"].includes(type);
+  }
+
+  function renderRegexBlocks() {
+    const host = $("regexBlocks");
+    host.innerHTML = "";
+    regexBlocks.forEach((block, index) => {
+      const row = document.createElement("div");
+      row.className = "regex-row";
+      const select = document.createElement("select");
+      REGEX_TYPES.forEach(([value, label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        if (block.type === value) option.selected = true;
+        select.appendChild(option);
+      });
+      select.onchange = () => {
+        block.type = select.value;
+        renderRegexBlocks();
+      };
+      row.appendChild(select);
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = block.value || "";
+      input.disabled = !regexTypeHasValue(block.type);
+      input.placeholder = regexTypeHasValue(block.type) ? "text" : "";
+      input.oninput = () => {
+        block.value = input.value;
+        updateRegexPreview();
+      };
+      row.appendChild(input);
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "danger";
+      del.textContent = "Delete";
+      del.onclick = () => {
+        regexBlocks.splice(index, 1);
+        renderRegexBlocks();
+      };
+      row.appendChild(del);
+      host.appendChild(row);
+    });
+    updateRegexPreview();
+  }
+
+  function updateRegexPreview() {
+    const preview = buildRegex(regexBlocks);
+    $("regexPreview").textContent = preview || "(empty)";
+    return preview;
+  }
+
+  function openRegexModal(rule) {
+    regexRule = rule;
+    regexBlocks = Array.isArray(rule.visual)
+      ? rule.visual.map((block) => ({ type: block.type, value: block.value || "" }))
+      : [];
+    $("regexModal").classList.remove("hidden");
+    renderRegexBlocks();
+    $("regexTestResult").textContent = "";
+  }
+
+  function closeRegexModal() {
+    $("regexModal").classList.add("hidden");
+    regexRule = null;
+    regexBlocks = [];
+  }
+
+  function applyRegex() {
+    if (!regexRule) return;
+    const preview = buildRegex(regexBlocks);
+    if (!preview) {
+      $("regexTestResult").textContent = "Add at least one block.";
+      return;
+    }
+    try {
+      new RegExp(preview);
+    } catch (error) {
+      $("regexTestResult").textContent = "Invalid regex: " + error.message;
+      return;
+    }
+    regexRule.match = { type: "regex", value: preview };
+    regexRule.visual = regexBlocks.map((block) => ({ type: block.type, value: block.value || "" }));
+    closeRegexModal();
+    renderAll();
+  }
+
+  async function load() {
+    token = $("token").value.trim();
+    localStorage.setItem("haBridgeToken", token);
+    setStatus("Loading...");
+    try {
+      const data = await api("GET", "/admin/api/rules");
+      rules = data.rules || [];
+      extractorSchemas = data.extractors || extractorSchemas;
+      parserPrograms = data.parser_programs || parserPrograms;
+      transforms = data.transforms || transforms;
+      selectors = data.selectors || selectors;
+      localHandlers = data.local_handlers || localHandlers;
+      nodeTypes = data.node_types || nodeTypes;
+      flowScope = "all";
+      selectedRuleId = null;
+      selectedNodeId = null;
+      setStatus(
+        "Loaded " + rules.length + " rule(s)" +
+        (data.defaults ? " from defaults" : "") +
+        (data.error ? " — " + data.error : "")
+      );
+      renderAll();
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  }
+
+  async function save() {
+    setStatus("Saving...");
+    try {
+      const data = await api("PUT", "/admin/api/rules", { rules });
+      rules = data.rules || [];
+      if (flowScope !== "all" && !ruleById(flowScope)) flowScope = "all";
+      if (selectedRuleId && !ruleById(selectedRuleId)) {
+        selectedRuleId = null;
+        selectedNodeId = null;
+      }
+      setStatus("Saved " + rules.length + " rule(s)" + (data.error ? " — " + data.error : ""));
+      renderAll();
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  }
+
+  async function reload() {
+    setStatus("Reloading...");
+    try {
+      const data = await api("POST", "/admin/api/reload", {});
+      rules = data.rules || [];
+      extractorSchemas = data.extractors || extractorSchemas;
+      parserPrograms = data.parser_programs || parserPrograms;
+      transforms = data.transforms || transforms;
+      selectors = data.selectors || selectors;
+      localHandlers = data.local_handlers || localHandlers;
+      nodeTypes = data.node_types || nodeTypes;
+      if (flowScope !== "all" && !ruleById(flowScope)) flowScope = "all";
+      if (selectedRuleId && !ruleById(selectedRuleId)) {
+        selectedRuleId = null;
+        selectedNodeId = null;
+      }
+      setStatus("Reloaded " + rules.length + " rule(s)" + (data.error ? " — " + data.error : ""));
+      renderAll();
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  }
+
+  function addRule() {
+    const priorities = rules.map((rule) => Number(rule.priority || 0));
+    const ruleId = "rule_" + Date.now().toString(36);
+    rules.push({
+      id: ruleId,
+      enabled: true,
+      priority: priorities.length ? Math.min(...priorities) - 10 : 500,
+      match: { type: "any", values: ["новое"] },
+      entry: "reply_main",
+      nodes: [{ id: "reply_main", type: "reply", message: "" }],
+      edges: [],
+      params: {},
+      examples: [],
+      visual: [],
+    });
+    flowScope = "all";
+    selectedRuleId = ruleId;
+    selectedNodeId = "rule";
+    renderAll();
+  }
+
+  $("load").onclick = load;
+  $("save").onclick = save;
+  $("reload").onclick = reload;
+  $("add").onclick = addRule;
+  $("regexAdd").onclick = () => {
+    regexBlocks.push({ type: "literal", value: "" });
+    renderRegexBlocks();
+  };
+  $("regexCancel").onclick = closeRegexModal;
+  $("regexApply").onclick = applyRegex;
+  $("definitionCancel").onclick = closeJsonEditor;
+  $("definitionSave").onclick = saveJsonEditor;
+  $("flowRuleSelect").onchange = () => {
+    flowScope = $("flowRuleSelect").value || "all";
+    if (flowScope === "all") {
+      selectedRuleId = null;
+      selectedNodeId = null;
+    } else {
+      selectedRuleId = flowScope;
+      selectedNodeId = "rule";
+    }
+    renderAll();
+  };
+  $("regexTest").onclick = () => {
+    const preview = updateRegexPreview();
+    const text = normalizeClient($("regexTestText").value);
+    if (!preview) {
+      $("regexTestResult").textContent = "No regex.";
+      return;
+    }
+    try {
+      const regex = new RegExp(preview, "i");
+      $("regexTestResult").textContent = (regex.test(text) ? "MATCH" : "NO MATCH") + "\nnormalized: " + text;
+    } catch (error) {
+      $("regexTestResult").textContent = "Invalid regex: " + error.message;
+    }
+  };
+
+  if (token) load();
+})();
+</script>
+</body>
+</html>

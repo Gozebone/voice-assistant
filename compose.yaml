@@ -1,0 +1,37 @@
+services:
+  assistant-mcp:
+    build: ./services/assistant-mcp
+    container_name: assistant-mcp
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8600:8600"
+    volumes:
+      - ./data/assistant-mcp/cache:/app/cache
+      - ./data/wyoming/speaker:/wyoming-data/speaker
+      - ./data/music-assistant/data:/music-assistant-data:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8600/health', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  ha-bridge:
+    build: ./services/ha-bridge
+    container_name: ha-bridge
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./data/ha-bridge:/app/data
+      # Optional: mount a private users file and set USERS_FILE=/app/users.json
+      # - ./config/users.json:/app/users.json:ro
+    depends_on:
+      - assistant-mcp

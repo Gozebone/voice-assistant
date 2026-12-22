@@ -1,0 +1,1741 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "repeat",
+      "enabled": true,
+      "priority": 1100,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:повтори|повторите|скажи\\s+еще\\s+раз|что\\s+ты\\s+сказал[аи]?)\\b"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "local",
+          "handler": "repeat"
+        }
+      ],
+      "edges": [],
+      "params": {
+        "empty_reply": "Я пока ничего не говорила.",
+        "on_empty": "fallthrough"
+      },
+      "examples": [
+        "повтори",
+        "скажи ещё раз"
+      ],
+      "visual": []
+    },
+    {
+      "id": "stop",
+      "enabled": true,
+      "priority": 1090,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:стоп|останови|выключи|прекрати)\\s+все\\b|\\bостанови\\s+музыку\\s+и\\s+таймеры\\b"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "local",
+          "handler": "stop"
+        }
+      ],
+      "edges": [],
+      "params": {
+        "stop_players": true,
+        "stop_alarm": true,
+        "cancel_timers": true,
+        "cancel_sleep": true,
+        "message": "Остановила всё.",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "стоп всё",
+        "останови всё"
+      ],
+      "visual": []
+    },
+    {
+      "id": "reminder",
+      "enabled": true,
+      "priority": 1080,
+      "match": {
+        "type": "regex",
+        "value": "\\bнапом(?:н|ин)"
+      },
+      "entry": "p_duration",
+      "nodes": [
+        {
+          "id": "p_duration",
+          "type": "parser_apply",
+          "field": "duration",
+          "parser_entry": "expr_p_duration",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_message",
+          "type": "parser_apply",
+          "field": "message",
+          "parser_entry": "expr_p_message",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_set",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "reminder_set",
+          "args": {
+            "text": {
+              "field": "message"
+            },
+            "hours": {
+              "selector": "duration_seconds",
+              "transform": "hours"
+            },
+            "minutes": {
+              "selector": "duration_seconds",
+              "transform": "minutes"
+            },
+            "seconds": {
+              "selector": "duration_seconds",
+              "transform": "seconds"
+            },
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "a_list",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "reminder_list",
+          "args": {
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_cancel",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "reminder_cancel",
+          "args": {
+            "text": {
+              "field": "message",
+              "optional": true
+            },
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "reply_missing_text",
+          "type": "reply",
+          "message": {
+            "config": "missing_text_message"
+          }
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "expr_p_duration",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "expr_p_message",
+          "type": "parser_ref",
+          "parser": "reminder_message"
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "reminder_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_duration",
+          "to": "p_message"
+        },
+        {
+          "from": "p_message",
+          "to": "p_operation"
+        },
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_set",
+          "case": "set"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_list",
+          "case": "list"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_cancel",
+          "case": "cancel"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing_text",
+          "case": "missing_text"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "fixed_duration_seconds": 0,
+        "missing_time_message": "Через сколько напомнить?",
+        "missing_text_message": "О чём напомнить?",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "напомни через 30 минут позвонить",
+        "какие напоминания"
+      ],
+      "visual": []
+    },
+    {
+      "id": "sleep",
+      "enabled": true,
+      "priority": 1070,
+      "match": {
+        "type": "regex",
+        "value": "\\bтаймер\\s+сна\\b|через\\s+.*?(?:выключ|останов).*?музык|(?:выключ|останов).*?музык.*?через|\\bстоп\\s+через\\b"
+      },
+      "entry": "p_duration",
+      "nodes": [
+        {
+          "id": "p_duration",
+          "type": "parser_apply",
+          "field": "duration",
+          "parser_entry": "expr_p_duration",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_set",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_sleep",
+          "args": {
+            "hours": {
+              "selector": "duration_seconds",
+              "transform": "hours"
+            },
+            "minutes": {
+              "selector": "duration_seconds",
+              "transform": "minutes"
+            },
+            "seconds": {
+              "selector": "duration_seconds",
+              "transform": "seconds"
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "config": "missing_message"
+          }
+        },
+        {
+          "id": "a_cancel",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_sleep_cancel",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": {
+            "config": "missing_message"
+          }
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": {
+            "config": "missing_message"
+          }
+        },
+        {
+          "id": "expr_p_duration",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "sleep_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_duration",
+          "to": "p_operation"
+        },
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_set",
+          "case": "set"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_cancel",
+          "case": "cancel"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "fixed_duration_seconds": 0,
+        "missing_message": "",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "таймер сна 30 минут",
+        "выключи музыку через час"
+      ],
+      "visual": []
+    },
+    {
+      "id": "timer",
+      "enabled": true,
+      "priority": 1060,
+      "match": {
+        "type": "regex",
+        "value": "\\bтаймер\\b"
+      },
+      "entry": "p_duration",
+      "nodes": [
+        {
+          "id": "p_duration",
+          "type": "parser_apply",
+          "field": "duration",
+          "parser_entry": "expr_p_duration",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_name",
+          "type": "parser_apply",
+          "field": "name",
+          "parser_entry": "expr_p_name",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_start",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "timer_start",
+          "args": {
+            "hours": {
+              "selector": "duration_seconds",
+              "transform": "hours"
+            },
+            "minutes": {
+              "selector": "duration_seconds",
+              "transform": "minutes"
+            },
+            "seconds": {
+              "selector": "duration_seconds",
+              "transform": "seconds"
+            },
+            "name": {
+              "selector": "timer_name",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "selector": "timer_missing_reply"
+          }
+        },
+        {
+          "id": "a_cancel",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "timer_cancel",
+          "args": {
+            "name": {
+              "selector": "timer_name",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_cancel_all",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "timer_cancel_all",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_status",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "timer_status",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": {
+            "selector": "timer_missing_reply"
+          }
+        },
+        {
+          "id": "reply_ask",
+          "type": "reply",
+          "message": {
+            "selector": "timer_missing_reply"
+          }
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": {
+            "selector": "timer_missing_reply"
+          }
+        },
+        {
+          "id": "expr_p_duration",
+          "type": "parser_ref",
+          "parser": "ru_duration"
+        },
+        {
+          "id": "expr_p_name",
+          "type": "parser_ref",
+          "parser": "timer_name"
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "timer_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_duration",
+          "to": "p_name"
+        },
+        {
+          "from": "p_name",
+          "to": "p_operation"
+        },
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_start",
+          "case": "start"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_cancel",
+          "case": "cancel"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_cancel_all",
+          "case": "cancel_all"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_status",
+          "case": "status"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_ask",
+          "case": "ask"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "fixed_duration_seconds": 0,
+        "name_literal": "",
+        "ask_if_missing": false,
+        "missing_message": "На сколько поставить таймер?",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "поставь таймер на 30 минут",
+        "отмени таймер"
+      ],
+      "visual": []
+    },
+    {
+      "id": "shopping",
+      "enabled": true,
+      "priority": 1050,
+      "match": {
+        "type": "regex",
+        "value": "\\bпокуп(?:к|ок)|\\bсписок\\s+покупок\\b|\\bмагазин\\b"
+      },
+      "entry": "p_item",
+      "nodes": [
+        {
+          "id": "p_item",
+          "type": "parser_apply",
+          "field": "item",
+          "parser_entry": "expr_p_item",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_add",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "todo_add",
+          "args": {
+            "item": {
+              "selector": "shopping_item"
+            },
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "config": "missing_item_message"
+          }
+        },
+        {
+          "id": "a_remove",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "todo_remove",
+          "args": {
+            "item": {
+              "selector": "shopping_item"
+            },
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "config": "missing_item_message"
+          }
+        },
+        {
+          "id": "a_list",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "todo_list",
+          "args": {
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": {
+            "config": "missing_item_message"
+          }
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": {
+            "config": "missing_item_message"
+          }
+        },
+        {
+          "id": "expr_p_item",
+          "type": "parser_ref",
+          "parser": "shopping_item"
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "shopping_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_item",
+          "to": "p_operation"
+        },
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_add",
+          "case": "add"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_remove",
+          "case": "remove"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_list",
+          "case": "list"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "item_literal": "",
+        "missing_item_message": "",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "добавь молоко в покупки",
+        "что в списке покупок"
+      ],
+      "visual": []
+    },
+    {
+      "id": "briefing",
+      "enabled": true,
+      "priority": 1040,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:доброе\\s+утро|брифинг|что\\s+по\\s+планам|планы\\s+на\\s+день|что\\s+сегодня)\\b"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "daily_briefing",
+          "args": {
+            "user": {
+              "selector": "current_user"
+            }
+          },
+          "response": {
+            "path": [
+              "spoken",
+              "message"
+            ]
+          }
+        }
+      ],
+      "edges": [],
+      "params": {
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "доброе утро",
+        "что по планам"
+      ],
+      "visual": []
+    },
+    {
+      "id": "print_news",
+      "enabled": true,
+      "priority": 1030,
+      "match": {
+        "type": "regex",
+        "value": "(?=.*(?:печатай|печата|распечат|печать))(?=.*(?:новост|пресс|газет|сводк|дайджест)).*"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "http_json",
+          "endpoint": "print",
+          "body": {
+            "source": {
+              "config": "source",
+              "default": "voice"
+            }
+          },
+          "success_message": {
+            "config": "success_message"
+          },
+          "already_running_message": {
+            "config": "already_running_message"
+          },
+          "not_configured_message": {
+            "config": "not_configured_message"
+          },
+          "error_message": {
+            "config": "error_message"
+          }
+        }
+      ],
+      "edges": [],
+      "params": {
+        "source": "voice",
+        "success_message": "Запускаю печать новостей. Это займёт около десяти минут.",
+        "already_running_message": "Печать новостей уже запущена.",
+        "not_configured_message": "Печать новостей не настроена.",
+        "error_message": "Не удалось запустить печать новостей.",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "напечатай новости",
+        "напечатай прессу"
+      ],
+      "visual": []
+    },
+    {
+      "id": "weather",
+      "enabled": true,
+      "priority": 1020,
+      "match": {
+        "type": "any",
+        "values": [
+          "погод",
+          "дождь",
+          "снег",
+          "температур",
+          "ветер",
+          "прогноз"
+        ]
+      },
+      "entry": "p_mode",
+      "nodes": [
+        {
+          "id": "p_mode",
+          "type": "parser_apply",
+          "field": "mode",
+          "parser_entry": "expr_p_mode",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_mode",
+          "type": "router",
+          "selector": {
+            "field": "mode",
+            "default": "now"
+          }
+        },
+        {
+          "id": "a_now",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "weather_now",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_forecast",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "weather_forecast",
+          "args": {
+            "days": {
+              "config": "forecast_days",
+              "transform": "int",
+              "default": 2
+            }
+          },
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_default",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "weather_now",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "expr_p_mode",
+          "type": "parser_ref",
+          "parser": "weather_mode"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_mode",
+          "to": "r_mode"
+        },
+        {
+          "from": "r_mode",
+          "to": "a_now",
+          "case": "now"
+        },
+        {
+          "from": "r_mode",
+          "to": "a_forecast",
+          "case": "forecast"
+        },
+        {
+          "from": "r_mode",
+          "to": "a_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "mode": "auto",
+        "forecast_days": 2,
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "какая погода",
+        "будет ли дождь завтра"
+      ],
+      "visual": []
+    },
+    {
+      "id": "news",
+      "enabled": true,
+      "priority": 1010,
+      "match": {
+        "type": "regex",
+        "value": "^(?:(?:какие|расскажи|скажи|покажи|дай)\\s+)?(?:(?:последние|свежие|главные|сегодняшние)\\s+)?новости(?:\\s+(?:на\\s+)?(?:сегодня|сейчас))?$|^что\\s+нового(?:\\s+в\\s+мире)?$|^(?:the\\s+)?(?:news|headlines)(?:\\s+today)?$"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "web_news",
+          "args": {
+            "limit": {
+              "config": "limit",
+              "transform": "int",
+              "default": 4
+            },
+            "topic": {
+              "config": "topic",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message",
+            "status_paths": {
+              "ok": [
+                "spoken",
+                "message"
+              ],
+              "off": "message"
+            }
+          }
+        }
+      ],
+      "edges": [],
+      "params": {
+        "limit": 4,
+        "topic": "",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "какие новости",
+        "что нового"
+      ],
+      "visual": []
+    },
+    {
+      "id": "media_status",
+      "enabled": true,
+      "priority": 1000,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:что\\s+играет|что\\s+за\\s+песня|какая\\s+музыка|что\\s+сейчас\\s+играет)\\b"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_status",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        }
+      ],
+      "edges": [],
+      "params": {
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "что играет",
+        "что за песня"
+      ],
+      "visual": []
+    },
+    {
+      "id": "device",
+      "enabled": true,
+      "priority": 990,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:свет|ламп|сцен|штор|розетк|кондиционер|телевизор|вентилятор|обогрев|увлажн)"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "local",
+          "handler": "device"
+        }
+      ],
+      "edges": [],
+      "params": {
+        "agent_id": "conversation.home_assistant",
+        "language": "ru",
+        "allow_music_query": false,
+        "reject_pattern": "(не пон|not understood|извините|не распознан|обращение не распознано)",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "включи свет",
+        "выключи лампу"
+      ],
+      "visual": []
+    },
+    {
+      "id": "volume",
+      "enabled": true,
+      "priority": 980,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:громкость|громкости|volume|звук)\\b|\\b(?:выключи|убери|без)\\s+(?:звук|громкость)\\b"
+      },
+      "entry": "p_percent",
+      "nodes": [
+        {
+          "id": "p_percent",
+          "type": "parser_apply",
+          "field": "percent",
+          "parser_entry": "expr_p_percent",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "a_main",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "volume_set",
+          "entity": {
+            "selector": "volume_target"
+          },
+          "data": {
+            "volume_level": {
+              "selector": "volume_level"
+            }
+          },
+          "reply": {
+            "selector": "volume_message"
+          }
+        },
+        {
+          "id": "expr_p_percent",
+          "type": "parser_ref",
+          "parser": "ru_percent"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_percent",
+          "to": "a_main"
+        }
+      ],
+      "params": {
+        "target": "auto",
+        "min_percent": 0,
+        "max_percent": 100,
+        "message_russian": "Громкость установлена на {pct}%.",
+        "message_russian_nest": "Громкость в гостиной установлена на {pct}%.",
+        "message_english": "Volume set to {pct}%.",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "громкость 50",
+        "выключи звук"
+      ],
+      "visual": []
+    },
+    {
+      "id": "alarm",
+      "enabled": true,
+      "priority": 970,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:стоп|выключ|останов|хватит|замолчи|тихо|прекрати|stop|отлож|snooze|подожд)\\w*\\b|еще\\s+(?:\\d+|немного)"
+      },
+      "entry": "a_main",
+      "nodes": [
+        {
+          "id": "a_main",
+          "type": "local",
+          "handler": "alarm"
+        }
+      ],
+      "edges": [],
+      "params": {
+        "operation": "auto",
+        "require_ringing": true,
+        "stop_script": "script.alarm_stop",
+        "snooze_script": "script.alarm_snooze",
+        "stop_message": "Будильник выключен.",
+        "snooze_message": "Отложил будильник на 10 минут.",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "стоп будильник",
+        "отложи будильник"
+      ],
+      "visual": []
+    },
+    {
+      "id": "alarm_set",
+      "enabled": true,
+      "priority": 960,
+      "match": {
+        "type": "regex",
+        "value": "\\b(?:будильник|разбуди|подъем)"
+      },
+      "entry": "p_time",
+      "nodes": [
+        {
+          "id": "p_time",
+          "type": "parser_apply",
+          "field": "time",
+          "parser_entry": "expr_p_time",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_repeat",
+          "type": "parser_apply",
+          "field": "repeat",
+          "parser_entry": "expr_p_repeat",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_set",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "alarm_set",
+          "args": {
+            "time": {
+              "field": "time"
+            },
+            "repeat": {
+              "selector": "alarm_repeat",
+              "optional": true
+            },
+            "label": {
+              "config": "label",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message"
+          },
+          "missing_reply": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "a_list",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "alarm_list",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "a_cancel",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "alarm_cancel",
+          "args": {},
+          "response": {
+            "path": "message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": {
+            "config": "missing_time_message"
+          }
+        },
+        {
+          "id": "expr_p_time",
+          "type": "parser_ref",
+          "parser": "alarm_time"
+        },
+        {
+          "id": "expr_p_repeat",
+          "type": "parser_ref",
+          "parser": "alarm_repeat"
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "alarm_set_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_time",
+          "to": "p_repeat"
+        },
+        {
+          "from": "p_repeat",
+          "to": "p_operation"
+        },
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_set",
+          "case": "set"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_list",
+          "case": "list"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_cancel",
+          "case": "cancel"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "default_repeat": "",
+        "label": "",
+        "missing_time_message": "",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "будильник на 7:30",
+        "какие будильники"
+      ],
+      "visual": []
+    },
+    {
+      "id": "music",
+      "enabled": true,
+      "priority": 950,
+      "match": {
+        "type": "regex",
+        "value": "\\bмузык\\w*\\b|\\b(?:пауза|приостанов|продолж|возобнов|играй|следующ|предыдущ|дальше|назад)\\w*\\b|\\bвключи\\s+(?:что\\s+нибудь|хоть\\s+что\\s+нибудь)\\b"
+      },
+      "entry": "p_operation",
+      "nodes": [
+        {
+          "id": "p_operation",
+          "type": "parser_apply",
+          "field": "operation",
+          "parser_entry": "expr_p_operation",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_operation",
+          "type": "router",
+          "selector": {
+            "field": "operation",
+            "default": "missing"
+          }
+        },
+        {
+          "id": "a_play",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_play",
+          "args": {
+            "query": {
+              "config": "default_query",
+              "optional": true
+            },
+            "media_type": {
+              "config": "media_type",
+              "transform": "media_type",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message",
+            "status_paths": {
+              "ok": "message"
+            },
+            "success_message": {
+              "config": "play_message"
+            }
+          }
+        },
+        {
+          "id": "a_pause",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "media_pause",
+          "entity": {
+            "selector": "music_target"
+          },
+          "data": {},
+          "reply": {
+            "config": "pause_message"
+          }
+        },
+        {
+          "id": "a_resume",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "media_play",
+          "entity": {
+            "selector": "music_target"
+          },
+          "data": {},
+          "reply": {
+            "config": "resume_message"
+          }
+        },
+        {
+          "id": "a_next",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "media_next_track",
+          "entity": {
+            "selector": "music_target"
+          },
+          "data": {},
+          "reply": {
+            "config": "next_message"
+          }
+        },
+        {
+          "id": "a_previous",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "media_previous_track",
+          "entity": {
+            "selector": "music_target"
+          },
+          "data": {},
+          "reply": {
+            "config": "previous_message"
+          }
+        },
+        {
+          "id": "a_stop",
+          "type": "ha_service",
+          "domain": "media_player",
+          "service": "media_stop",
+          "entity": {
+            "selector": "music_target"
+          },
+          "data": {},
+          "reply": {
+            "config": "stop_message"
+          }
+        },
+        {
+          "id": "reply_missing",
+          "type": "reply",
+          "message": ""
+        },
+        {
+          "id": "reply_default",
+          "type": "reply",
+          "message": ""
+        },
+        {
+          "id": "expr_p_operation",
+          "type": "parser_ref",
+          "parser": "music_operation"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_operation",
+          "to": "r_operation"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_play",
+          "case": "play"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_pause",
+          "case": "pause"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_resume",
+          "case": "resume"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_next",
+          "case": "next"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_previous",
+          "case": "previous"
+        },
+        {
+          "from": "r_operation",
+          "to": "a_stop",
+          "case": "stop"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_missing",
+          "case": "missing"
+        },
+        {
+          "from": "r_operation",
+          "to": "reply_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "operation": "auto",
+        "target_player": "",
+        "default_query": "",
+        "media_type": "auto",
+        "play_message": "Включаю музыку в гостиной.",
+        "pause_message": "Пауза.",
+        "resume_message": "Продолжаю.",
+        "next_message": "Следующий трек.",
+        "previous_message": "Предыдущий трек.",
+        "stop_message": "Музыка выключена.",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "включи музыку",
+        "пауза",
+        "следующий трек"
+      ],
+      "visual": []
+    },
+    {
+      "id": "latest_music",
+      "enabled": true,
+      "priority": 940,
+      "match": {
+        "type": "regex",
+        "value": "^(?:включи|включите|включить|поставь|поставьте|поставить|запусти|запустите|запустить|вруби|врубите|врубить|сыграй|сыграйте|сыграть|play|put on|start playing)\\s+(?:the\\s+)?(?:последний|последнюю|новый|новую|свежий|свежую|крайний|крайнюю|latest|new|last)\\s+(?:макси\\s*сингл|сингл|мини\\s*альбом|альбом|ep|епи|трек|песню|песня|композицию|track|song|single|album)\\s+"
+      },
+      "entry": "p_artist",
+      "nodes": [
+        {
+          "id": "p_artist",
+          "type": "parser_apply",
+          "field": "artist",
+          "parser_entry": "expr_p_artist",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "p_kind",
+          "type": "parser_apply",
+          "field": "kind",
+          "parser_entry": "expr_p_kind",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "r_kind",
+          "type": "router",
+          "selector": {
+            "field": "kind",
+            "default": "track"
+          }
+        },
+        {
+          "id": "a_album",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_play_latest_album",
+          "args": {
+            "artist": {
+              "field": "artist"
+            }
+          },
+          "response": {
+            "path": "message",
+            "status_paths": {
+              "ok": "message",
+              "ambiguous": "message",
+              "not_found": "message"
+            },
+            "not_found_template": {
+              "config": "not_found_message"
+            }
+          }
+        },
+        {
+          "id": "a_default",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_play_latest_track",
+          "args": {
+            "artist": {
+              "field": "artist"
+            },
+            "kind": {
+              "selector": "latest_music_kind"
+            }
+          },
+          "response": {
+            "path": "message",
+            "status_paths": {
+              "ok": "message",
+              "ambiguous": "message",
+              "not_found": "message"
+            },
+            "not_found_template": {
+              "config": "not_found_message"
+            }
+          }
+        },
+        {
+          "id": "expr_p_artist",
+          "type": "parser_ref",
+          "parser": "latest_music_artist"
+        },
+        {
+          "id": "expr_p_kind",
+          "type": "parser_ref",
+          "parser": "latest_music_kind"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_artist",
+          "to": "p_kind"
+        },
+        {
+          "from": "p_kind",
+          "to": "r_kind"
+        },
+        {
+          "from": "r_kind",
+          "to": "a_album",
+          "case": "album"
+        },
+        {
+          "from": "r_kind",
+          "to": "a_default",
+          "case": "default"
+        }
+      ],
+      "params": {
+        "kind": "auto",
+        "not_found_message": "Не нашёл {kind} у «{artist}».",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "включи последний альбом исполнителя",
+        "включи новый трек исполнителя"
+      ],
+      "visual": []
+    },
+    {
+      "id": "music_query",
+      "enabled": true,
+      "priority": 930,
+      "match": {
+        "type": "regex",
+        "value": "^(?:включи|включите|включить|поставь|поставьте|поставить|запусти|запустите|запустить|вруби|врубите|врубить|сыграй|сыграйте|сыграть|play|put on|start playing)\\s+\\S+.*\\S"
+      },
+      "entry": "p_query",
+      "nodes": [
+        {
+          "id": "p_query",
+          "type": "parser_apply",
+          "field": "query",
+          "parser_entry": "expr_p_query",
+          "required": false,
+          "default": null
+        },
+        {
+          "id": "a_main",
+          "type": "mcp_call",
+          "server": "assistant",
+          "tool": "music_play",
+          "args": {
+            "query": {
+              "field": "query"
+            },
+            "media_type": {
+              "config": "media_type",
+              "transform": "media_type",
+              "optional": true
+            }
+          },
+          "response": {
+            "path": "message",
+            "status_paths": {
+              "ok": "message",
+              "ambiguous": "message"
+            },
+            "not_found_template": {
+              "config": "not_found_message"
+            }
+          }
+        },
+        {
+          "id": "expr_p_query",
+          "type": "parser_ref",
+          "parser": "music_query"
+        }
+      ],
+      "edges": [
+        {
+          "from": "p_query",
+          "to": "a_main"
+        }
+      ],
+      "params": {
+        "media_type": "auto",
+        "not_found_message": "",
+        "on_empty": "fallthrough",
+        "empty_reply": ""
+      },
+      "examples": [
+        "включи трек или исполнителя",
+        "поставь альбом"
+      ],
+      "visual": []
+    }
+  ]
+}

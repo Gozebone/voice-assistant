@@ -1,0 +1,9 @@
+mcp<2
+caldav==3.7.0
+icalendar==7.3.2
+python-dateutil
+tzdata
+uvicorn
+rapidfuzz==3.14.6
+cyrtranslit==1.2.0
+Metaphone==0.6

@@ -1,0 +1,55 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+certs/
+
+# Local data and runtime state
+data/
+cache/
+logs/
+state/
+print/
+summaries/
+profiles/
+*.sqlite
+*.db
+
+# Generated media and documents
+*.pdf
+*.flac
+*.wav
+*.mp3
+*.ogg
+*.opus
+*.m4a
+
+# Backups and scratch files
+*.bak
+*.bak-*
+*.orig
+*.rej
+*~
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.venv/
+venv/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
