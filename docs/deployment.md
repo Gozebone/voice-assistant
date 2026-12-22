@@ -38,6 +38,18 @@
    mounted path and set `ALARM_SOUND_PATH`.
 8. Run `make test` and `make compile` locally before deploying changes.
 
+## Updating a deployment
+
+When the deployment directory is a Git checkout, update it with:
+
+```sh
+git pull --ff-only
+docker compose up -d --build
+```
+
+Never commit `.env`, `compose.override.yaml`, private user files or runtime
+`data/` files. Keep them untracked on the host.
+
 ## Reverse proxy and security
 
 - Terminate HTTPS in front of `ha-bridge` (`8099`) and set a strong

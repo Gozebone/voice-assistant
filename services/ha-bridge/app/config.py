@@ -13,9 +13,14 @@ CYTOSCAPE_JS_PATH = str(STATIC_DIR / "cytoscape.min.js")
 
 OWUI_BASE = os.environ.get("OWUI_BASE", "http://openwebui:8080").rstrip("/")
 OWUI_KEY = os.environ.get("OWUI_API_KEY", "")
-BRIDGE_KEY = os.environ.get("BRIDGE_API_KEY", "change-me")
+BRIDGE_KEY = os.environ.get("BRIDGE_API_KEY", "")
 INTENTS_FILE = os.environ.get("INTENTS_FILE", "/app/data/intents.json")
 PARSERS_FILE = os.environ.get("PARSERS_FILE", "/app/data/parsers.json")
+DEBUG_USER_TEXT = os.environ.get("DEBUG_USER_TEXT", "0").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
 WAKE_WORDS = tuple(
     item.strip().lower()
     for item in os.environ.get(
@@ -89,7 +94,9 @@ def _load_users():
         data = json.loads(raw)
     else:
         path = os.environ.get("USERS_FILE", "").strip()
-        if path and os.path.exists(path):
+        if path:
+            if not os.path.isfile(path):
+                raise ValueError(f"USERS_FILE does not exist: {path}")
             with open(path, encoding="utf-8") as handle:
                 data = json.load(handle)
         else:

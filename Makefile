@@ -1,4 +1,4 @@
-.PHONY: test bridge-test compile clean
+.PHONY: test bridge-test lint compile clean
 
 PYTHON ?= python3
 PYTEST ?= pytest
@@ -9,8 +9,11 @@ test:
 bridge-test:
 	PYTHONPATH=services/ha-bridge $(PYTEST) -q services/ha-bridge/tests tests
 
+lint:
+	ruff check --select F821,F401 services tests integrations
+
 compile:
-	$(PYTHON) -m py_compile services/ha-bridge/app/*.py services/assistant-mcp/app.py \
+	$(PYTHON) -m py_compile services/ha-bridge/app/*.py services/assistant-mcp/app.py services/assistant-mcp/assistant_mcp/*.py \
 		services/tts-normalizer/app/*.py integrations/horizon-print/*.py tests/*.py
 	$(PYTHON) -m compileall -q services integrations tests
 	sh -n integrations/horizon-print/run.sh

@@ -1,7 +1,9 @@
 import asyncio
 import json
 
-from app import engine
+import pytest
+
+from app import config as bridge_config, engine, main
 
 
 def test_personal_request_detection():
@@ -14,8 +16,8 @@ def test_personal_request_detection():
 
 
 def test_guest_cannot_call_personal_tools(monkeypatch):
-    previous = engine.CURRENT_USER
-    engine.CURRENT_USER = "unknown"
+    previous = engine.get_current_user()
+    engine.set_current_user("unknown")
 
     async def fake_mcp(server, tool, arguments):
         raise AssertionError("guest must not reach MCP")
@@ -34,12 +36,12 @@ def test_guest_cannot_call_personal_tools(monkeypatch):
             result = json.loads(asyncio.run(engine.execute_tool_call(call)))
             assert result["status"] == "forbidden", name
     finally:
-        engine.CURRENT_USER = previous
+        engine.set_current_user(previous)
 
 
 def test_authenticated_user_is_injected_only_into_personal_tools(monkeypatch):
-    previous = engine.CURRENT_USER
-    engine.CURRENT_USER = "user1"
+    previous = engine.get_current_user()
+    engine.set_current_user("user1")
     calls = []
 
     async def fake_mcp(server, tool, arguments):
@@ -66,4 +68,60 @@ def test_authenticated_user_is_injected_only_into_personal_tools(monkeypatch):
         asyncio.run(engine.execute_tool_call(call))
         assert calls[-1] == ("assistant", "music_play", {"query": "test"})
     finally:
-        engine.CURRENT_USER = previous
+        engine.set_current_user(previous)
+
+
+def test_missing_configured_users_file_fails_closed(monkeypatch):
+    monkeypatch.delenv("USERS_JSON", raising=False)
+    monkeypatch.setenv("USERS_FILE", "/does/not/exist/users.json")
+    with pytest.raises(ValueError, match="USERS_FILE does not exist"):
+        bridge_config._load_users()
+
+
+def test_bridge_auth_fails_closed(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    client = TestClient(main.app)
+    for key in ("", "change-me"):
+        monkeypatch.setattr(engine, "BRIDGE_KEY", key)
+        response = client.get("/admin/api/rules")
+        assert response.status_code == 503
+
+    monkeypatch.setattr(engine, "BRIDGE_KEY", "test-key")
+    assert client.get("/admin/api/rules").status_code == 401
+    response = client.get(
+        "/admin/api/rules",
+        headers={"Authorization": "Bearer wrong"},
+    )
+    assert response.status_code == 401
+    response = client.get(
+        "/admin/api/rules",
+        headers={"Authorization": "Bearer test-key"},
+    )
+    assert response.status_code == 200
+
+
+def test_user_context_is_isolated_between_async_tasks():
+    async def worker(user_id):
+        engine.set_current_user(user_id)
+        await asyncio.sleep(0)
+        await asyncio.sleep(0)
+        return engine.get_current_user()
+
+    async def run():
+        return await asyncio.gather(worker("user1"), worker("user2"))
+
+    assert asyncio.run(run()) == ["user1", "user2"]
+
+
+def test_last_reply_is_kept_per_user():
+    async def check():
+        engine.set_current_user("user1")
+        engine.set_last_reply("one")
+        engine.set_current_user("user2")
+        engine.set_last_reply("two")
+        user2_reply = engine.get_last_reply()
+        engine.set_current_user("user1")
+        return engine.get_last_reply(), user2_reply
+
+    assert asyncio.run(check()) == ("one", "two")

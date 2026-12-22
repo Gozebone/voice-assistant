@@ -24,6 +24,7 @@ from .config import (
     HA_URL,
     INTENTS_FILE,
     PARSERS_FILE,
+    DEBUG_USER_TEXT,
     SPEAKER_ENTITY,
     TOOL_IDS,
     TOOL_MODE,
@@ -256,7 +257,8 @@ async def chat(request: Request):
         ),
         "",
     )
-    print("user", repr(original_user_text), flush=True)
+    if DEBUG_USER_TEXT:
+        print("user", repr(original_user_text), flush=True)
 
     marker = re.match(
         r"^\s*\[\[(user|enroll):([a-z0-9_]+)(?::(\d+))?\]\]\s*",
@@ -286,9 +288,9 @@ async def chat(request: Request):
             flush=True,
         )
     if marker_kind == "user" and marker_user in ALLOWED_USERS:
-        engine.CURRENT_USER = marker_user
+        engine.set_current_user(marker_user)
     else:
-        engine.CURRENT_USER = "unknown"
+        engine.set_current_user("unknown")
 
     if marker_kind == "enroll":
         if marker_remaining > 0:
@@ -346,7 +348,7 @@ async def chat(request: Request):
                 return StreamingResponse(chunks(), media_type="text/event-stream")
             return JSONResponse(content=data)
 
-    if engine.CURRENT_USER == "unknown" and is_personal_request(user_text):
+    if engine.get_current_user() == "unknown" and is_personal_request(user_text):
         data, chunks = local_reply(
             "Не могу определить пользователя. Личные календари и списки недоступны.",
             "local-personal",
@@ -412,7 +414,7 @@ async def chat(request: Request):
                 data["choices"][0]["message"].get("content", "")
             )
             data["choices"][0]["message"]["content"] = content
-            engine.LAST_REPLY_TEXT = content
+            engine.set_last_reply(content)
         except (KeyError, IndexError, TypeError):
             pass
         return JSONResponse(content=data)
@@ -420,7 +422,7 @@ async def chat(request: Request):
     choice = (data.get("choices") or [{}])[0]
     message = choice.get("message") or {}
     content = clean_voice_text(message.get("content") or "")
-    engine.LAST_REPLY_TEXT = content
+    engine.set_last_reply(content)
     cid = data.get("id") or str(uuid.uuid4())
     created = data.get("created") or int(time.time())
     model_name = data.get("model") or model

@@ -3,6 +3,19 @@
 Streamable HTTP MCP server with the voice assistant's personal and utility
 tools.
 
+## Package layout
+
+`app.py` is a thin compatibility entry point for `assistant_mcp.server`. The
+implementation is split into focused modules:
+
+- `config.py` - environment parsing and startup validation
+- `runtime.py` - shared FastMCP instance
+- `ha.py` - Home Assistant REST/intent helpers
+- `calendar_tools.py`, `todo_weather_tools.py`, `speaker_tools.py`,
+  `reminders_tools.py`, `timers_alarms_tools.py`, `music_tools.py`,
+  `news_tools.py` - MCP tool groups
+- `server.py` - HTTP routes, Bearer auth and process entry point
+
 ## Tools
 
 - Calendar (CalDAV/Nextcloud): `calendar_events`, `calendar_find`,
@@ -38,6 +51,13 @@ Important groups:
 
 `MUSIC_ASSISTANT_PROVIDER` and `JELLYFIN_WEBHOOK_SECRET` have no personal
 defaults; set them in your private `.env`.
+
+## Credentials
+
+The process refuses to start when required credentials (`CALENDAR_MCP_API_KEY`,
+`HA_TOKEN`, CalDAV settings) are missing or still use the `change-me`
+placeholder. HTTP and Jellyfin webhook endpoints also fail closed when their
+secrets are not configured.
 
 ## Notes
 

@@ -1,13 +1,16 @@
 # Engine: parser combinators, rule graph, action execution and LLM helpers.
 
 import asyncio
+import hmac
 import json
 import os
 import re
 import shutil
+import threading
 import time
 import uuid
-from datetime import datetime, timedelta, timezone
+from contextvars import ContextVar
+from datetime import datetime, timedelta
 
 import httpx
 from fastapi import HTTPException, Request
@@ -15,10 +18,10 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from .config import (
-    ADMIN_HTML_PATH,
+    ADMIN_HTML_PATH,  # noqa: F401 - re-exported for app.main
     ALLOWED_USERS,
     BRIDGE_KEY,
-    CYTOSCAPE_JS_PATH,
+    CYTOSCAPE_JS_PATH,  # noqa: F401 - re-exported for app.main
     DEEPSEEK_DIRECT_MODELS,
     FALLBACK_MODEL,
     HA_TOKEN,
@@ -44,8 +47,9 @@ from .config import (
     load_default_json,
 )
 
-LAST_REPLY_TEXT = ""
-CURRENT_USER = "unknown"
+_current_user: ContextVar[str] = ContextVar("current_user", default="unknown")
+_last_replies: dict[str, str] = {}
+_last_replies_lock = threading.Lock()
 
 DEFAULT_PARSER_PROGRAMS = load_default_json("default_parsers.json", "parsers")
 DEFAULT_RULES = load_default_json("default_rules.json", "rules")
@@ -60,6 +64,26 @@ def strip_wake_words(text: str) -> str:
     if _WAKE_WORD_RE is not None:
         text = _WAKE_WORD_RE.sub(" ", text)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def get_current_user() -> str:
+    return _current_user.get()
+
+
+def set_current_user(user: str) -> None:
+    _current_user.set(str(user or "unknown"))
+
+
+def set_last_reply(content: str) -> None:
+    key = get_current_user()
+    with _last_replies_lock:
+        _last_replies[key] = content or ""
+
+
+def get_last_reply() -> str:
+    key = get_current_user()
+    with _last_replies_lock:
+        return _last_replies.get(key, "")
 
 
 def voice_system() -> str:
@@ -163,8 +187,7 @@ def parse_volume(text: str):
 
 
 def local_reply(content: str, model: str = "local"):
-    global LAST_REPLY_TEXT
-    LAST_REPLY_TEXT = content or ""
+    set_last_reply(content)
     cid = str(uuid.uuid4())
     created = int(time.time())
     data = {
@@ -851,7 +874,7 @@ def extract_weather_mode(value):
 
 
 def select_current_user(text, config, extracted):
-    return CURRENT_USER
+    return get_current_user()
 
 
 def select_duration_seconds(text, config, extracted):
@@ -1040,7 +1063,7 @@ EXTRACTORS = {
 async def action_repeat(text: str, config=None, extracted=None) -> str:
     if not parse_repeat_command(text):
         return ""
-    return LAST_REPLY_TEXT or _cfg(config, "empty_reply", "Я пока ничего не говорила.")
+    return get_last_reply() or _cfg(config, "empty_reply", "Я пока ничего не говорила.")
 
 
 async def action_stop(text: str, config=None, extracted=None) -> str:
@@ -3020,10 +3043,10 @@ def headers():
 
 
 def require_bridge_auth(request: Request):
-    if not BRIDGE_KEY:
-        return
+    if not BRIDGE_KEY or BRIDGE_KEY in {"change-me", "changeme"}:
+        raise HTTPException(status_code=503, detail="Bridge API key is not configured")
     auth = request.headers.get("authorization", "")
-    if auth != f"Bearer {BRIDGE_KEY}":
+    if not hmac.compare_digest(auth, f"Bearer {BRIDGE_KEY}"):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 
@@ -3057,14 +3080,15 @@ async def execute_tool_call(call: dict) -> str:
         arguments = {}
     base_name = name.split("_", 1)[1] if name.startswith("assistant_") else name
     if base_name.startswith(("calendar_", "todo_", "reminder_")):
-        if CURRENT_USER not in ALLOWED_USERS:
+        current_user = get_current_user()
+        if current_user not in ALLOWED_USERS:
             return json.dumps(
                 {
                     "status": "forbidden",
                     "message": "Пользователь не определён; личные данные недоступны.",
                 }
             )
-        arguments["user"] = CURRENT_USER
+        arguments["user"] = current_user
     for server in MCP_SERVERS:
         prefix = server + "_"
         if name.startswith(prefix):

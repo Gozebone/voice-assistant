@@ -1,9 +1,9 @@
-mcp<2
+mcp==1.30.0
 caldav==3.7.0
 icalendar==7.3.2
-python-dateutil
-tzdata
-uvicorn
+python-dateutil==2.9.0.post0
+tzdata==2026.6
+uvicorn==0.54.0
 rapidfuzz==3.14.6
 cyrtranslit==1.2.0
 Metaphone==0.6

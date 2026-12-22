@@ -1,31 +1,26 @@
 import asyncio
-import importlib.util
 import sqlite3
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "services" / "assistant-mcp" / "app.py"
+sys.path.append(str(ROOT / "services" / "assistant-mcp"))
 
-spec = importlib.util.spec_from_file_location("assistant_mcp_app", MODULE_PATH)
-assistant_mcp = importlib.util.module_from_spec(spec)
-sys.modules["assistant_mcp_app"] = assistant_mcp
-assert spec.loader is not None
-spec.loader.exec_module(assistant_mcp)
+from assistant_mcp import music_tools  # noqa: E402
 
 
 def test_music_transliteration_and_phonetic_matching():
-    assert assistant_mcp._music_latin("Кид Рок") == "kid rok"
+    assert music_tools._music_latin("Кид Рок") == "kid rok"
     assert (
-        assistant_mcp._music_full_score(
+        music_tools._music_full_score(
             "кид рок",
             "kid rock",
-            assistant_mcp._music_phonetic("kid rock"),
+            music_tools._music_phonetic("kid rock"),
         )
         > 0.85
     )
-    assert assistant_mcp._music_index_token_match(
-        "radiohead", assistant_mcp._music_latin("радиохед")
+    assert music_tools._music_index_token_match(
+        "radiohead", music_tools._music_latin("радиохед")
     )
 
 
@@ -34,10 +29,10 @@ def test_original_is_preferred_over_remix():
     remix = {"name": "Song", "alternate": True}
     pairs = [(0.95, remix), (0.90, original)]
 
-    preferred = assistant_mcp._music_prefer_normal(pairs, "Song")
+    preferred = music_tools._music_prefer_normal(pairs, "Song")
     assert preferred[0][1] is original
 
-    explicit = assistant_mcp._music_prefer_normal(pairs, "Song remix")
+    explicit = music_tools._music_prefer_normal(pairs, "Song remix")
     assert explicit == pairs
 
 
@@ -94,14 +89,14 @@ def test_latest_release_kinds_do_not_skip_short_releases(tmp_path, monkeypatch):
         )
         return str(target_dir / "library.db")
 
-    monkeypatch.setattr(assistant_mcp, "_music_db_copy", fake_copy)
+    monkeypatch.setattr(music_tools, "_music_db_copy", fake_copy)
 
     async def fake_index():
         return []
 
-    monkeypatch.setattr(assistant_mcp, "_music_get_index", fake_index)
+    monkeypatch.setattr(music_tools, "_music_get_index", fake_index)
     monkeypatch.setattr(
-        assistant_mcp,
+        music_tools,
         "_music_find_artist",
         lambda query, entries: (
             1.0,
@@ -110,16 +105,16 @@ def test_latest_release_kinds_do_not_skip_short_releases(tmp_path, monkeypatch):
         ),
     )
 
-    album = asyncio.run(assistant_mcp._latest_release("Test Artist", "album"))
+    album = asyncio.run(music_tools._latest_release("Test Artist", "album"))
     assert album["album"]["name"] == "EP 2023"
     assert album["tracks"] == 4
 
     maxi = asyncio.run(
-        assistant_mcp._latest_release("Test Artist", "maxi_single")
+        music_tools._latest_release("Test Artist", "maxi_single")
     )
     assert maxi["album"]["name"] == "Maxi 2025"
     assert maxi["tracks"] == 2
 
-    single = asyncio.run(assistant_mcp._latest_release("Test Artist", "single"))
+    single = asyncio.run(music_tools._latest_release("Test Artist", "single"))
     assert single["album"]["name"] == "Single 2024"
     assert single["track"]["name"] == "Final Single Track"
