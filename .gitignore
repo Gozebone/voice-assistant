@@ -2,6 +2,9 @@
 .env
 .env.*
 !.env.example
+compose.override.yaml
+users.json
+config/users.json
 *.pem
 *.key
 *.crt
