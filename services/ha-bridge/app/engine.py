@@ -15,8 +15,10 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 
 from .config import (
+    ADMIN_HTML_PATH,
     ALLOWED_USERS,
     BRIDGE_KEY,
+    CYTOSCAPE_JS_PATH,
     DEEPSEEK_DIRECT_MODELS,
     FALLBACK_MODEL,
     HA_TOKEN,

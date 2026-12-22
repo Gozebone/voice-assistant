@@ -83,6 +83,8 @@ def test_default_rules_execute_with_mock_mcp(monkeypatch):
 def test_admin_dry_run_has_no_side_effects():
     client = TestClient(main.app)
     assert client.get("/health").status_code == 200
+    assert client.get("/admin").status_code == 200
+    assert client.get("/admin/cytoscape.min.js").status_code == 200
     headers = {"Authorization": f"Bearer {engine.BRIDGE_KEY}"}
     response = client.post(
         "/admin/api/test",
