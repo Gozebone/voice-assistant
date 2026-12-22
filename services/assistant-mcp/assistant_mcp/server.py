@@ -5,6 +5,7 @@ import hmac
 import os
 import sys
 import time
+from contextlib import asynccontextmanager
 
 import uvicorn
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -60,14 +61,24 @@ class BearerAuth(BaseHTTPMiddleware):
                 )
             if not _bearer_ok(request.headers.get("authorization", ""), API_KEY):
                 return JSONResponse({"error": "unauthorized"}, status_code=401)
-            if not reminders_tools._reminders_loaded:
-                asyncio.create_task(reminders_tools._ensure_reminders())
-            speaker_tools._ensure_speaker_status()
-            music_tools._jellyfin_watch_start()
         return await call_next(request)
 
 
 app = mcp.streamable_http_app()
+_original_lifespan = app.router.lifespan_context
+
+
+@asynccontextmanager
+async def _lifespan(application):
+    async with _original_lifespan(application):
+        if not reminders_tools._reminders_loaded:
+            asyncio.create_task(reminders_tools._ensure_reminders())
+        speaker_tools._ensure_speaker_status()
+        music_tools._jellyfin_watch_start()
+        yield
+
+
+app.router.lifespan_context = _lifespan
 app.add_middleware(BearerAuth)
 
 
