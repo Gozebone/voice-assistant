@@ -293,24 +293,29 @@ def spec_from_outline(
         pending_table = []
         table_columns = []
 
+    def clean_inline(text: str) -> str:
+        text = re.sub(r"\*\*(.+?)\*\*", r"\1", text or "")
+        text = re.sub(r"`([^`]+)`", r"\1", text)
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
+        return text.strip()
+
     for raw_line in lines:
         line = raw_line.rstrip()
         stripped = line.strip()
         if not stripped:
             continue
+        if re.fullmatch(r"(?:-{3,}|\*{3,}|_{3,})", stripped):
+            continue
         heading = re.match(r"^(#{1,4})\s+(.+?)\s*$", stripped)
         if heading:
             level = len(heading.group(1))
-            heading_text = heading.group(2).strip()
-            if level == 1 and not deck_title:
-                deck_title = heading_text
+            heading_text = clean_inline(heading.group(2).strip())
+            if level == 1 and not slides:
+                if not deck_title:
+                    deck_title = heading_text
                 continue
             flush_bullets()
-            if level <= 2:
-                current_title = heading_text
-            else:
-                # Treat deeper headings as section dividers only if no content follows? keep as slide title
-                current_title = heading_text
+            current_title = heading_text
             continue
         if stripped.startswith("|") and stripped.endswith("|"):
             cells = [cell.strip() for cell in stripped.strip("|").split("|")]
@@ -323,16 +328,13 @@ def spec_from_outline(
             continue
         bullet = re.match(r"^[-*•]\s+(.+)$", stripped)
         if bullet:
-            current_bullets.append(bullet.group(1).strip())
+            current_bullets.append(clean_inline(bullet.group(1)))
             continue
         numbered = re.match(r"^\d+[.)]\s+(.+)$", stripped)
         if numbered:
-            current_bullets.append(numbered.group(1).strip())
+            current_bullets.append(clean_inline(numbered.group(1)))
             continue
-        if current_title is None and deck_title and not slides:
-            paragraphs.append(stripped)
-        else:
-            paragraphs.append(stripped)
+        paragraphs.append(clean_inline(stripped))
     flush_bullets()
     if not slides:
         slides.append({"type": "bullets", "title": deck_title or "Slide", "bullets": [text[:500]]})

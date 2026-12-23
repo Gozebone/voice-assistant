@@ -102,7 +102,11 @@ def test_schema_validation_and_outline():
 
     outline = """# Исследование
 
+---
+
 ## Введение
+**Жирный заголовок**
+
 - Первый пункт
 - Второй пункт
 
@@ -114,8 +118,16 @@ def test_schema_validation_and_outline():
     spec = schema.spec_from_outline(outline, theme="lecture", language="ru")
     assert spec["title"] == "Исследование"
     assert spec["theme"] == "lecture"
-    assert any(slide["type"] == "bullets" for slide in spec["slides"])
-    assert any(slide["type"] == "table" for slide in spec["slides"])
+    assert len(spec["slides"]) == 2
+    assert spec["slides"][0]["type"] == "bullets"
+    assert spec["slides"][0]["bullets"] == ["Первый пункт", "Второй пункт"]
+    assert spec["slides"][1]["type"] == "table"
+    titled = schema.spec_from_outline(
+        "# Report title\n\n---\n\n## Slide one\n- a",
+        title="Chosen title",
+    )
+    assert titled["title"] == "Chosen title"
+    assert len(titled["slides"]) == 1
 
 
 def test_typst_source_escaping():
