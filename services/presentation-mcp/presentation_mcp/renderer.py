@@ -1,4 +1,4 @@
-"""Typst rendering and PDF/PNG compilation."""
+"""Typst validation and PDF/PNG compilation."""
 
 import asyncio
 import os
@@ -6,63 +6,38 @@ import re
 import subprocess
 from pathlib import Path
 
-from .config import TEMPLATES_DIR, TYPST_BIN, TYPST_TIMEOUT
+from .config import PACKAGE_PATH, TOUYING_VERSION, TYPST_BIN, TYPST_TIMEOUT
+
+MAX_SOURCE_CHARS = 200_000
+PACKAGE_IMPORT_RE = re.compile(r"@(?:preview|local)/[A-Za-z0-9_-]+(?::[0-9A-Za-z._-]+)?", re.IGNORECASE)
+ALLOWED_PACKAGES = {f"@preview/touying:{TOUYING_VERSION}".lower()}
 
 
 class RenderError(RuntimeError):
     """Typst compilation failed."""
 
 
-def _typst_string(value: str) -> str:
-    return (
-        '"'
-        + str(value)
-        .replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
-        + '"'
-    )
-
-
-def _typst_value(value) -> str:
-    if value is None:
-        return "none"
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, (int, float)):
-        return str(value)
-    if isinstance(value, str):
-        return _typst_string(value)
-    if isinstance(value, dict):
-        parts = []
-        for key, item in value.items():
-            key_str = str(key)
-            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key_str):
-                key_str = _typst_string(key_str)
-            parts.append(f"{key_str}: {_typst_value(item)}")
-        return "(" + ", ".join(parts) + ")"
-    if isinstance(value, (list, tuple)):
-        if not value:
-            return "()"
-        return "(" + ", ".join(_typst_value(item) for item in value) + ",)"
-    return _typst_string(str(value))
-
-
-def build_typst_source(spec: dict) -> str:
-    template = (TEMPLATES_DIR / "base.typ").read_text(encoding="utf-8")
-    return f"#let deck = {_typst_value(spec)}\n\n{template}"
-
-
-def write_deck_source(deck_dir: Path, spec: dict) -> Path:
-    deck_dir.mkdir(parents=True, exist_ok=True)
-    (deck_dir / "out").mkdir(parents=True, exist_ok=True)
-    (deck_dir / "assets").mkdir(parents=True, exist_ok=True)
-    (deck_dir / "packages").mkdir(parents=True, exist_ok=True)
-    source_path = deck_dir / "deck.typ"
-    source_path.write_text(build_typst_source(spec), encoding="utf-8")
-    return source_path
+def validate_typst_source(source: str) -> str:
+    if not isinstance(source, str):
+        raise ValueError("typst_source must be a string")
+    source = source.strip()
+    if not source:
+        raise ValueError("typst_source is required")
+    if len(source) > MAX_SOURCE_CHARS:
+        raise ValueError(f"typst_source exceeds {MAX_SOURCE_CHARS} characters")
+    if "\x00" in source:
+        raise ValueError("typst_source contains NUL bytes")
+    imports = {match.group(0).lower() for match in PACKAGE_IMPORT_RE.finditer(source)}
+    forbidden = sorted(imports - ALLOWED_PACKAGES)
+    if forbidden:
+        raise ValueError(
+            "unsupported Typst package import(s): "
+            + ", ".join(forbidden)
+            + f"; only @preview/touying:{TOUYING_VERSION} is vendored"
+        )
+    if not PACKAGE_PATH.is_dir():
+        raise ValueError(f"Typst package directory not found: {PACKAGE_PATH}")
+    return source + "\n"
 
 
 async def _run_typst(args: list[str], cwd: Path, timeout: int) -> None:
@@ -86,11 +61,21 @@ async def _run_typst(args: list[str], cwd: Path, timeout: int) -> None:
         raise RenderError(f"Typst compilation timed out after {timeout}s") from exc
     if process.returncode != 0:
         message = (stderr or b"").decode("utf-8", errors="replace").strip()
-        raise RenderError(message[:3000] or f"Typst exited with code {process.returncode}")
+        raise RenderError(message[:4000] or f"Typst exited with code {process.returncode}")
 
 
-async def compile_deck(deck_dir: Path, spec: dict) -> dict:
-    write_deck_source(deck_dir, spec)
+def write_deck_source(deck_dir: Path, source: str) -> Path:
+    deck_dir.mkdir(parents=True, exist_ok=True)
+    (deck_dir / "out").mkdir(parents=True, exist_ok=True)
+    (deck_dir / "assets").mkdir(parents=True, exist_ok=True)
+    validated = validate_typst_source(source)
+    source_path = deck_dir / "deck.typ"
+    source_path.write_text(validated, encoding="utf-8")
+    return source_path
+
+
+async def compile_deck(deck_dir: Path, source: str) -> dict:
+    write_deck_source(deck_dir, source)
     out_dir = deck_dir / "out"
     for stale in out_dir.glob("slide-*.png"):
         stale.unlink(missing_ok=True)
@@ -102,7 +87,7 @@ async def compile_deck(deck_dir: Path, spec: dict) -> dict:
         str(deck_dir),
         "--ignore-system-fonts",
         "--package-path",
-        str(deck_dir / "packages"),
+        str(PACKAGE_PATH),
     ]
     await _run_typst(
         common + ["--format", "pdf", "deck.typ", "out/deck.pdf"],

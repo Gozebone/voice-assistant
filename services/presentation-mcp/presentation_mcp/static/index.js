@@ -3,6 +3,7 @@
   const statusEl = document.getElementById("status");
   const decksEl = document.getElementById("decks");
   const createError = document.getElementById("createError");
+  const sourceEl = document.getElementById("newSource");
   let token = localStorage.getItem("presentationKey") || "";
   keyInput.value = token;
 
@@ -38,12 +39,8 @@
     for (const deck of decks) {
       const card = el("div", { className: "card" });
       card.appendChild(el("h2", {}, deck.title || "Без названия"));
-      if (deck.subtitle) card.appendChild(el("div", { className: "meta" }, deck.subtitle));
       card.appendChild(el("div", { className: "meta" },
-        `${deck.page_count} слайдов · ${deck.theme} · ${deck.language} · ${(deck.created_at || "").slice(0, 16).replace("T", " ")}`));
-      if ((deck.warnings || []).length) {
-        card.appendChild(el("div", { className: "meta" }, deck.warnings.join(" · ")));
-      }
+        `${deck.page_count} слайдов · ${(deck.created_at || "").slice(0, 16).replace("T", " ")}`));
       const actions = el("div", { className: "actions" });
       const openLink = el("a", { href: deck.preview_url, target: "_blank", rel: "noopener" });
       openLink.appendChild(el("button", { className: "primary", type: "button" }, "Открыть слайды"));
@@ -93,16 +90,22 @@
     if (event.key === "Enter") document.getElementById("saveKey").click();
   });
   document.getElementById("refresh").addEventListener("click", load);
+  document.getElementById("helpBtn").addEventListener("click", async () => {
+    try {
+      const theme = document.getElementById("touyingTheme").value;
+      const help = await api("/api/help?theme=" + encodeURIComponent(theme));
+      sourceEl.value = help.starter_example || "";
+    } catch (err) {
+      createError.textContent = err.message;
+    }
+  });
   document.getElementById("createBtn").addEventListener("click", async () => {
     createError.textContent = "";
     try {
       const title = document.getElementById("newTitle").value.trim();
-      const markdown = document.getElementById("newOutline").value;
-      const theme = document.getElementById("newTheme").value;
-      const language = document.getElementById("newLanguage").value;
-      const deck = await api("/api/decks/from-outline", {
+      const deck = await api("/api/decks", {
         method: "POST",
-        body: JSON.stringify({ markdown, title, theme, language }),
+        body: JSON.stringify({ typst_source: sourceEl.value, title }),
       });
       await load();
       if (deck.preview_url) window.open(deck.preview_url, "_blank", "noopener");

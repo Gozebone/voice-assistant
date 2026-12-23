@@ -15,26 +15,26 @@
     <button id="refresh" type="button">Обновить</button>
   </div>
   <div class="container">
-    <p class="note">PDF-презентации на Typst: research / talk / lecture, 16:9, RU/EN.</p>
+    <p class="note">Freeform Typst + Touying → PDF 16:9 + PNG-превью. Агент/пользователь пишет Typst/Touying напрямую.</p>
     <div id="status" class="note"></div>
     <div id="decks" class="decks"></div>
 
     <div class="create-form">
-      <h2 style="margin:0;font-size:17px">Новая презентация из Markdown</h2>
+      <h2 style="margin:0;font-size:17px">Новая презентация (Typst)</h2>
       <div class="row">
-        <input id="newTitle" placeholder="Заголовок" style="flex:1;min-width:220px">
-        <select id="newTheme">
-          <option value="research">research</option>
-          <option value="talk">talk</option>
-          <option value="lecture">lecture</option>
+        <input id="newTitle" placeholder="Название для списка" style="flex:1;min-width:220px">
+        <select id="touyingTheme" title="Touying theme">
+          <option value="simple">simple</option>
+          <option value="metropolis">metropolis</option>
+          <option value="dewdrop">dewdrop</option>
+          <option value="university">university</option>
+          <option value="aqua">aqua</option>
+          <option value="stargazer">stargazer</option>
         </select>
-        <select id="newLanguage">
-          <option value="ru">ru</option>
-          <option value="en">en</option>
-        </select>
-        <button id="createBtn" class="primary" type="button">Создать PDF</button>
+        <button id="helpBtn" type="button">Вставить пример темы</button>
+        <button id="createBtn" class="primary" type="button">Собрать PDF</button>
       </div>
-      <textarea id="newOutline" placeholder="# Заголовок&#10;&#10;## Ключевые выводы&#10;- пункт 1&#10;- пункт 2"></textarea>
+      <textarea id="newSource" spellcheck="false" style="min-height:260px;font-family:monospace" placeholder='#import "@preview/touying:0.8.1": *&#10;#import themes.simple: *&#10;#show: simple-theme.with(aspect-ratio: "16-9")&#10;&#10;= Раздел&#10;== Слайд&#10;Текст'></textarea>
       <div id="createError" class="error"></div>
     </div>
   </div>

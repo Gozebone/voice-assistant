@@ -1,78 +1,87 @@
 # Presentations
 
-`presentation-mcp` turns structured specs or Markdown outlines into 16:9 PDF
-slides using Typst and serves a browser preview UI.
+`presentation-mcp` turns complete freeform Typst/Touying source into 16:9 PDF
+slides, PNG page previews and a token-based browser viewer.
 
 ## Decisions
 
-- Primary output: **PDF** (with PNG page previews).
-- Priority kinds: **research** and **technical lectures**.
-- Themes: `research`, `talk`, `lecture`.
-- Language: Russian-first, English supported (`language: "ru"|"en"`).
-- Aspect ratio: 16:9 only.
-- Preview UI: required — token-based slideshow page plus dashboard `/ui`.
-- Open WebUI: register MCP server `presentation` and open the returned
-  `preview_url` link directly from chat; the viewer needs no API key.
+- Primary output: **PDF** with PNG previews.
+- Priority: **research** and **technical lectures**; Russian-first with English.
+- **No preset slide templates**: the agent writes full Typst/Touying source.
+- Engine: **Typst 0.15.1** + **Touying 0.8.1**.
+- Built-in Touying themes users/agents can choose:
+  `simple`, `metropolis`, `dewdrop`, `university`, `aqua`, `stargazer`.
+- Custom themes/functions can be written directly in Typst on top of Touying.
+- Aspect ratio: `aspect-ratio: "16-9"`.
 
-## DeckSpec
+## Workflow
 
-```json
-{
-  "title": "Vitamin D and respiratory infections",
-  "subtitle": "Evidence review",
-  "author": "Research assistant",
-  "language": "ru",
-  "theme": "research",
-  "aspect": "16:9",
-  "slides": [
-    {"type": "title", "title": "...", "subtitle": "..."},
-    {"type": "bullets", "title": "...", "bullets": ["...", "..."]},
-    {"type": "evidence_table", "title": "Studies", "rows": [
-      {"year": 2021, "title": "...", "study_design": "Review",
-       "finding": "...", "citation_count": 276}
-    ]},
-    {"type": "references", "items": ["[1] ..."]}
-  ]
-}
+1. `get_presentation_help(theme=...)` returns the theme list, a starter example
+   for the selected Touying theme and sandbox rules.
+2. The agent/user writes complete `typst_source` (using Touying theme or custom
+   style) and optionally `assets_json` with base64 images.
+3. `create_presentation(typst_source, assets_json, title)` compiles via Typst.
+4. If compilation fails, the Typst error is returned so the agent can fix and
+   retry.
+5. Open `preview_url` (token-protected viewer, no API key needed) or `/ui`.
+
+Example:
+
+```typst
+#import "@preview/touying:0.8.1": *
+#import themes.metropolis: *
+
+#show: metropolis-theme.with(
+  aspect-ratio: "16-9",
+  config-info(
+    title: [Заголовок],
+    subtitle: [Подзаголовок],
+    author: [Автор],
+    date: datetime.today(),
+  ),
+)
+
+#title-slide()
+
+= Раздел
+== Слайд
+- Первый тезис
+- Второй тезис
 ```
 
-Other slide types: `section`, `two_column`, `quote`, `image`, `table`,
-`code`, `math` (Typst math, `#` forbidden), `closing`.
+## Touying themes and custom themes
 
-Images reference local asset filenames (`.png/.jpg/.svg/.webp/.gif`) supplied
-via `assets_json` as base64 data.
+Available built-in themes are listed by `GET /api/help?theme=...` and
+`get_presentation_help`. The UI dashboard has a theme selector that inserts a
+working starter snippet for that theme; the user/agent can then edit the source
+freely. Custom themes can be defined using Touying theme functions/config
+helpers (`config-info`, `config-page`, `config-colors`, `slide`, etc.) or by
+wrapping a built-in theme with `.with(...)` overrides.
 
-## Workflow with research-mcp
+## Vendored packages
 
-1. Ask `research-mcp` for a report.
-2. Pass the report Markdown to `create_presentation_from_outline` or ask the
-   model to build a structured `DeckSpec` with a title slide, findings,
-   evidence table, limitations and references.
-3. Open the returned preview link in Open WebUI or the browser.
-4. Download the PDF or view slides with arrow keys/fullscreen.
+Touying `0.8.1` and its dependency `uniwarn 0.1.1` are vendored under
+`services/presentation-mcp/packages/preview/` (MIT licenses included in their
+directories). Only `@preview/touying:0.8.1` is allowed in user source; any other
+`@preview/@local` import is rejected. Typst compiles with
+`--package-path /app/packages`, `--ignore-system-fonts`, fixed `--root`, no
+network package resolution and a compile timeout.
 
 ## Preview and UI
 
 - `/ui` — dashboard with API key input, deck list, preview/PDF links,
-  recompile/delete and create-from-Markdown form.
-- `/preview/{deck_id}/{token}` — public token-protected viewer (slideshow,
-  keyboard navigation, fullscreen, PDF download).
-- Preview tokens are per-deck unguessable secrets; API endpoints still require
-  the Bearer API key.
-
-## Security
-
-- Typst runs with `--root deck_dir`, `--ignore-system-fonts`,
-  `--package-path` inside the deck directory and no external packages.
-- Asset filenames are allowlisted; `#` is rejected in math formulas; deck IDs
-  and artifact paths are validated against traversal.
-- Compile timeout `TYPST_TIMEOUT`; container drops capabilities, uses
-  `no-new-privileges`; output is stored under `./data/presentation-mcp`.
+  recompile/delete, Touying theme selector + starter insert, raw Typst create
+  form.
+- `/preview/{deck_id}/{token}` — public token-protected viewer with keyboard
+  navigation, fullscreen and PDF download.
+- API endpoints remain protected with Bearer auth; preview tokens are
+  per-deck unguessable secrets.
 
 ## Current limits
 
-- PDF primary only; editable PPTX is a future backend (Phase 2).
-- No chart generation/remote image fetching yet; local image assets can be
-  supplied as base64.
-- Preview viewer displays PNG page renders and PDF download; no WYSIWYG slide
-  editing UI yet (Markdown outline creation + JSON spec via MCP/API).
+- PDF primary only; editable PPTX is not implemented.
+- No chart/remote image generation; images are provided as base64 assets.
+- Only Touying package is vendored; other Typst packages (cetz, fletcher, etc.)
+  are not available unless added to `packages/` and allowlist.
+- Compilation errors/overflow are the agent's responsibility; compile errors are
+  returned for repair.

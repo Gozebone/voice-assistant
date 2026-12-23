@@ -26,12 +26,21 @@ DATA_DIR = Path(_env("PRESENTATION_DATA_DIR", "/app/data"))
 DECKS_DIR = DATA_DIR / "decks"
 TYPST_BIN = _env("TYPST_BIN", "typst")
 TYPST_TIMEOUT = _env_int("TYPST_TIMEOUT", 45)
+PACKAGE_PATH = Path(
+    _env("TYPST_PACKAGE_PATH", str(BASE_DIR.parent / "packages"))
+)
+TOUYING_VERSION = "0.8.1"
+TOUYING_THEMES = (
+    "simple",
+    "metropolis",
+    "dewdrop",
+    "university",
+    "aqua",
+    "stargazer",
+)
 PUBLIC_BASE_URL = _env("PRESENTATION_PUBLIC_BASE_URL", "http://localhost:8602").rstrip("/")
-MAX_SLIDES = _env_int("PRESENTATION_MAX_SLIDES", 40)
 MAX_ASSET_BYTES = _env_int("PRESENTATION_MAX_ASSET_BYTES", 5_000_000)
 MAX_TOTAL_ASSET_BYTES = _env_int("PRESENTATION_MAX_TOTAL_ASSET_BYTES", 20_000_000)
-ALLOWED_THEMES = ("research", "talk", "lecture")
-ALLOWED_LANGUAGES = ("ru", "en")
 
 
 class ConfigError(RuntimeError):

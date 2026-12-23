@@ -7,10 +7,12 @@ from .config import PORT
 mcp = FastMCP(
     "presentation",
     instructions=(
-        "Presentation studio: build 16:9 PDF slide decks with Typst. "
-        "Use create_presentation with a structured DeckSpec JSON, or "
-        "create_presentation_from_outline for Markdown/report outlines. "
-        "The tool returns a preview URL that can be opened directly in a browser."
+        "Presentation studio: build 16:9 PDF slides with freeform Typst/Touying. "
+        "Call get_presentation_help(theme=...) for Touying built-in themes "
+        "(simple, metropolis, dewdrop, university, aqua, stargazer), a starter "
+        "example and sandbox rules, then call create_presentation with complete "
+        "Typst source. Custom Touying themes/functions are allowed. The tool "
+        "returns a preview URL that opens directly in a browser."
     ),
     host="0.0.0.0",
     port=PORT,

@@ -38,6 +38,7 @@ RUN pip install --no-cache-dir -r /app/requirements.txt
 
 COPY app.py /app/app.py
 COPY presentation_mcp /app/presentation_mcp
+COPY packages /app/packages
 
 EXPOSE 8600
 CMD ["python", "app.py"]

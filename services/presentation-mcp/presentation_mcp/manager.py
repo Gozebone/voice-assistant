@@ -1,4 +1,4 @@
-"""Deck storage, asset handling and public URLs."""
+"""Deck storage, asset handling and public URLs for freeform Typst decks."""
 
 import base64
 import binascii
@@ -16,11 +16,13 @@ from .config import (
     MAX_TOTAL_ASSET_BYTES,
     PUBLIC_BASE_URL,
 )
-from .renderer import compile_deck
-from .schema import ALLOWED_ASSET_RE, DeckValidationError, normalize_spec
+from .renderer import compile_deck, validate_typst_source
 
 DECK_ID_RE = re.compile(r"^[a-f0-9]{32}$")
 SLIDE_FILE_RE = re.compile(r"^slide-\d+\.png$")
+ALLOWED_ASSET_RE = re.compile(
+    r"^[A-Za-z0-9._-]+\.(png|jpg|jpeg|svg|webp|gif)$", re.IGNORECASE
+)
 
 
 def _now() -> str:
@@ -59,39 +61,31 @@ def _decode_assets(assets_json: str | dict | None) -> dict[str, bytes]:
         try:
             assets = json.loads(assets_json)
         except json.JSONDecodeError as exc:
-            raise DeckValidationError(f"assets_json is not valid JSON: {exc}") from exc
+            raise ValueError(f"assets_json is not valid JSON: {exc}") from exc
     else:
         assets = assets_json
     if not isinstance(assets, dict):
-        raise DeckValidationError("assets_json must be a JSON object")
+        raise ValueError("assets_json must be a JSON object")
     decoded: dict[str, bytes] = {}
     total = 0
     for name, encoded in assets.items():
         if not isinstance(name, str) or not ALLOWED_ASSET_RE.match(name):
-            raise DeckValidationError(f"unsafe asset filename: {name!r}")
+            raise ValueError(f"unsafe asset filename: {name!r}")
         if not isinstance(encoded, str):
-            raise DeckValidationError(f"asset {name}: expected base64 string")
+            raise ValueError(f"asset {name}: expected base64 string")
         if "," in encoded and encoded.strip().startswith("data:"):
             encoded = encoded.split(",", 1)[1]
         try:
             data = base64.b64decode(encoded, validate=True)
         except (binascii.Error, ValueError) as exc:
-            raise DeckValidationError(f"asset {name}: invalid base64") from exc
+            raise ValueError(f"asset {name}: invalid base64") from exc
         if len(data) > MAX_ASSET_BYTES:
-            raise DeckValidationError(f"asset {name}: exceeds size limit")
+            raise ValueError(f"asset {name}: exceeds size limit")
         total += len(data)
         if total > MAX_TOTAL_ASSET_BYTES:
-            raise DeckValidationError("total assets exceed size limit")
+            raise ValueError("total assets exceed size limit")
         decoded[name] = data
     return decoded
-
-
-def placeholders(spec: dict) -> list[str]:
-    found = []
-    for slide in spec.get("slides") or []:
-        if slide.get("type") == "image":
-            found.append(slide.get("asset") or "")
-    return found
 
 
 def preview_urls(deck_id: str, token: str, page_count: int) -> dict:
@@ -107,14 +101,18 @@ def preview_urls(deck_id: str, token: str, page_count: int) -> dict:
     }
 
 
-def public_summary(meta: dict) -> dict:
+def _deck_title(meta: dict, source: str = "") -> str:
+    title = str(meta.get("title") or "").strip()
+    if title and title != "Presentation":
+        return title
+    return "Presentation"
+
+
+def public_summary(meta: dict, source: str = "") -> dict:
     urls = preview_urls(meta["id"], meta["preview_token"], meta.get("page_count") or 0)
     return {
         "deck_id": meta["id"],
-        "title": meta.get("title") or "",
-        "subtitle": meta.get("subtitle") or "",
-        "theme": meta.get("theme") or "research",
-        "language": meta.get("language") or "ru",
+        "title": _deck_title(meta, source),
         "page_count": meta.get("page_count") or 0,
         "created_at": meta.get("created_at") or "",
         "updated_at": meta.get("updated_at") or "",
@@ -146,9 +144,13 @@ def get_deck(deck_id: str) -> dict | None:
     meta = _read_json(directory / "meta.json")
     if not meta:
         return None
-    summary = public_summary(meta)
-    spec = _read_json(directory / "spec.json") or {}
-    return {**summary, "spec": spec}
+    source = ""
+    try:
+        source = (directory / "deck.typ").read_text(encoding="utf-8")
+    except OSError:
+        pass
+    summary = public_summary(meta, source)
+    return {**summary, "typst_source": source}
 
 
 def get_public_preview(deck_id: str, token: str) -> dict | None:
@@ -165,36 +167,30 @@ def get_public_preview(deck_id: str, token: str) -> dict | None:
     return public_summary(meta)
 
 
-async def create_deck(spec_input, assets_json=None) -> dict:
-    spec, warnings = normalize_spec(spec_input)
+async def create_deck(
+    typst_source: str,
+    assets_json=None,
+    title: str = "",
+) -> dict:
+    source = validate_typst_source(typst_source)
     assets = _decode_assets(assets_json)
-    required = placeholders(spec)
-    missing = [name for name in required if name not in assets]
-    if missing:
-        raise DeckValidationError(
-            "missing image assets: " + ", ".join(sorted(set(missing)))
-        )
     deck_id = uuid.uuid4().hex
     directory = DECKS_DIR / deck_id
     (directory / "assets").mkdir(parents=True, exist_ok=True)
     (directory / "out").mkdir(parents=True, exist_ok=True)
     for name, data in assets.items():
         (directory / "assets" / name).write_bytes(data)
-    _write_json(directory / "spec.json", spec)
     meta = {
         "id": deck_id,
         "preview_token": secrets.token_urlsafe(24),
-        "title": spec["title"],
-        "subtitle": spec.get("subtitle") or "",
-        "theme": spec["theme"],
-        "language": spec["language"],
+        "title": (title or "").strip() or "Presentation",
         "page_count": 0,
-        "warnings": warnings,
+        "warnings": [],
         "created_at": _now(),
         "updated_at": _now(),
     }
     try:
-        render = await compile_deck(directory, spec)
+        render = await compile_deck(directory, source)
     except Exception:
         shutil.rmtree(directory, ignore_errors=True)
         raise
@@ -207,10 +203,13 @@ async def create_deck(spec_input, assets_json=None) -> dict:
 async def compile_presentation(deck_id: str) -> dict:
     directory = deck_dir(deck_id)
     meta = _read_json(directory / "meta.json")
-    spec = _read_json(directory / "spec.json")
-    if not meta or not spec:
+    if not meta:
         raise ValueError("deck not found")
-    render = await compile_deck(directory, spec)
+    source_path = directory / "deck.typ"
+    if not source_path.is_file():
+        raise ValueError("deck source not found")
+    source = source_path.read_text(encoding="utf-8")
+    render = await compile_deck(directory, source)
     meta["page_count"] = render["page_count"]
     meta["updated_at"] = _now()
     _write_json(directory / "meta.json", meta)
