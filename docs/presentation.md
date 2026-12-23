@@ -74,6 +74,14 @@ network package resolution and a compile timeout.
   form.
 - `/preview/{deck_id}/{token}` — public token-protected viewer with keyboard
   navigation, fullscreen and PDF download.
+- MCP Apps: `ui://presentation/deck-viewer.html` (`text/html;profile=mcp-app`)
+  renders the slides inline in MCP Apps clients such as LibreChat
+  (`mcpSettings.apps: true`). The resource embeds the vendored
+  `@modelcontextprotocol/ext-apps` 1.7.5 browser bundle (Apache-2.0) and
+  declares its CSP against the origin of `PRESENTATION_PUBLIC_BASE_URL`.
+- `PRESENTATION_PUBLIC_BASE_URL` should be the public HTTPS origin
+  (e.g. `https://presentation.example.com`) so the inline viewer and preview
+  links work inside an HTTPS chat UI.
 - API endpoints remain protected with Bearer auth; preview tokens are
   per-deck unguessable secrets.
 

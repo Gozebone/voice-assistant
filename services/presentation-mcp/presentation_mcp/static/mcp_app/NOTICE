@@ -1,0 +1,3 @@
+Source: @modelcontextprotocol/ext-apps@1.7.5 (Apache-2.0)
+File: dist/src/app-with-deps.js
+Vendored for offline embedding in the presentation MCP Apps viewer.

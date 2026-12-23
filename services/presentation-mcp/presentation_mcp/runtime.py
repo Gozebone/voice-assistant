@@ -12,7 +12,8 @@ mcp = FastMCP(
         "(simple, metropolis, dewdrop, university, aqua, stargazer), a starter "
         "example and sandbox rules, then call create_presentation with complete "
         "Typst source. Custom Touying themes/functions are allowed. The tool "
-        "returns a preview URL that opens directly in a browser."
+        "returns a preview URL and, in clients supporting MCP Apps, an inline "
+        "interactive slide viewer linked to the tool result."
     ),
     host="0.0.0.0",
     port=PORT,

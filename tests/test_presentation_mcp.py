@@ -10,7 +10,7 @@ from starlette.testclient import TestClient
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "services" / "presentation-mcp"))
 
-from presentation_mcp import config, manager, renderer, server, tools  # noqa: E402
+from presentation_mcp import config, manager, mcp_app, renderer, runtime, server, tools  # noqa: E402
 
 TYPST_VERSION = renderer.typst_version()
 HAS_TYPST_015 = bool(shutil.which(config.TYPST_BIN)) and "0.15" in TYPST_VERSION
@@ -56,6 +56,50 @@ def test_config_validation():
         config.validate_config({"PRESENTATION_MCP_API_KEY": "change-me"})
     if HAS_TYPST_015:
         config.validate_config({"PRESENTATION_MCP_API_KEY": "secret-key"})
+
+
+def test_mcp_app_resource_metadata_and_tools(monkeypatch):
+    monkeypatch.setattr(mcp_app, "PUBLIC_BASE_URL", "https://presentation.example.com")
+    meta = mcp_app.app_meta()
+    assert meta["ui"]["resourceUri"] == mcp_app.APP_URI
+    assert meta["ui"]["csp"]["resourceDomains"] == ["https://presentation.example.com"]
+    assert meta["ui"]["csp"]["connectDomains"] == ["https://presentation.example.com"]
+    assert mcp_app.tool_meta()["ui"]["resourceUri"] == mcp_app.APP_URI
+
+    async def inspect():
+        tools_list = {tool.name: tool for tool in await runtime.mcp.list_tools()}
+        for name in (
+            "create_presentation",
+            "get_presentation",
+            "get_presentation_preview",
+            "compile_presentation",
+        ):
+            assert tools_list[name].meta["ui"]["resourceUri"] == mcp_app.APP_URI
+        assert tools_list["export_presentation"].meta is None
+
+        resources = await runtime.mcp.list_resources()
+        resource = next(r for r in resources if str(r.uri) == mcp_app.APP_URI)
+        assert resource.mimeType == "text/html;profile=mcp-app"
+        assert resource.meta["ui"]["csp"]["resourceDomains"]
+
+        contents = list(await runtime.mcp.read_resource(mcp_app.APP_URI))
+        assert len(contents) == 1
+        content = contents[0]
+        assert content.mime_type == "text/html;profile=mcp-app"
+        assert content.meta["ui"]["csp"]["resourceDomains"]
+        html = content.content
+        assert "__MCP_APP_CTOR__" not in html
+        assert "/*__MCP_APP_SDK__*/" not in html
+        assert "app.ontoolresult" in html
+        assert "const app = new " in html
+        assert html.rstrip().endswith("</html>")
+
+    asyncio.run(inspect())
+
+
+def test_mcp_app_requires_known_public_origin(monkeypatch):
+    monkeypatch.setattr(mcp_app, "PUBLIC_BASE_URL", "not-a-url")
+    assert "csp" not in mcp_app.app_meta()["ui"]
 
 
 @pytest.mark.skipif(not HAS_TYPST_015, reason="Typst 0.15+ is required for Touying tests")

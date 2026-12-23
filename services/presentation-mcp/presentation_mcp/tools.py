@@ -2,7 +2,7 @@
 
 import json
 
-from . import manager
+from . import manager, mcp_app
 from .config import TOUYING_THEMES, TOUYING_VERSION
 from .renderer import RenderError
 from .runtime import mcp
@@ -100,7 +100,7 @@ def get_presentation_help(theme: str = "simple") -> dict:
         return _error(exc)
 
 
-@mcp.tool()
+@mcp.tool(meta=mcp_app.tool_meta())
 async def create_presentation(
     typst_source: str, assets_json: str = "", title: str = ""
 ) -> dict:
@@ -112,7 +112,8 @@ async def create_presentation(
     theme starter example and rules. assets_json optionally maps safe asset
     filenames (png/jpg/svg/webp/gif) to base64 data for #image("assets/...").
     Returns deck_id, preview_url, pdf_url, page_count and warnings. Typst
-    compiler errors are returned so you can fix the source and retry.
+    compiler errors are returned so you can fix the source and retry. Clients
+    supporting MCP Apps show the slides in an interactive inline viewer.
     """
     try:
         assets = json.loads(assets_json) if assets_json.strip() else {}
@@ -122,7 +123,7 @@ async def create_presentation(
         return _error(exc)
 
 
-@mcp.tool()
+@mcp.tool(meta=mcp_app.tool_meta())
 def get_presentation(deck_id: str) -> dict:
     """Get presentation metadata, Typst source, slide count and preview URLs."""
     deck = manager.get_deck(deck_id)
@@ -131,7 +132,7 @@ def get_presentation(deck_id: str) -> dict:
     return {"status": "ok", **deck}
 
 
-@mcp.tool()
+@mcp.tool(meta=mcp_app.tool_meta())
 def get_presentation_preview(deck_id: str) -> dict:
     """Get preview URL, PDF URL and slide preview image URLs."""
     deck = manager.get_deck(deck_id)
@@ -149,7 +150,7 @@ def get_presentation_preview(deck_id: str) -> dict:
     }
 
 
-@mcp.tool()
+@mcp.tool(meta=mcp_app.tool_meta())
 async def compile_presentation(deck_id: str) -> dict:
     """Recompile a stored freeform Typst/Touying deck from its saved source."""
     try:
@@ -183,3 +184,6 @@ def export_presentation(deck_id: str, format: str = "pdf") -> dict:
             "message": "Typst source is available from /api/decks/{id}/source",
         }
     return {"status": "error", "message": "unsupported export format; available: pdf"}
+
+
+mcp_app.register()
