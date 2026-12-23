@@ -121,6 +121,54 @@ async def timer_cancel_all() -> dict:
     TIMERS.clear()
     return {"status": "ok", "message": "Все таймеры отменены."}
 
+_RU_UNITS = {
+    "ноль": 0, "один": 1, "одна": 1, "два": 2, "две": 2, "три": 3,
+    "четыре": 4, "пять": 5, "шесть": 6, "семь": 7, "восемь": 8,
+    "девять": 9,
+}
+_RU_TEENS = {
+    "десять": 10, "одиннадцать": 11, "двенадцать": 12,
+    "тринадцать": 13, "четырнадцать": 14, "пятнадцать": 15,
+    "шестнадцать": 16, "семнадцать": 17, "восемнадцать": 18,
+    "девятнадцать": 19,
+}
+_RU_TENS = {"двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50}
+
+
+def _read_ru_number(tokens: list[str], index: int):
+    if index >= len(tokens):
+        return None, index
+    word = tokens[index]
+    if word in _RU_TEENS:
+        return _RU_TEENS[word], index + 1
+    if word in _RU_TENS:
+        value = _RU_TENS[word]
+        index += 1
+        if index < len(tokens) and tokens[index] in _RU_UNITS:
+            unit = _RU_UNITS[tokens[index]]
+            if 1 <= unit <= 9:
+                value += unit
+                index += 1
+        return value, index
+    if word in _RU_UNITS:
+        return _RU_UNITS[word], index + 1
+    return None, index
+
+
+def _parse_ru_time(words: list[str]):
+    index = 0
+    while index < len(words):
+        hour, next_index = _read_ru_number(words, index)
+        if hour is not None and 0 <= hour <= 23:
+            minute = 0
+            minute_value, after_minute = _read_ru_number(words, next_index)
+            if minute_value is not None and 0 <= minute_value <= 59:
+                minute = minute_value
+            return hour, minute
+        index += 1
+    return None
+
+
 def _parse_alarm_time(value: str) -> str | None:
     text = (value or "").strip().lower().replace("ё", "е")
     match = re.search(r"(\d{1,2})\s*[:.]\s*(\d{2})", text)
@@ -129,15 +177,18 @@ def _parse_alarm_time(value: str) -> str | None:
         minute = int(match.group(2))
     else:
         match = re.search(r"(\d{1,2})", text)
-        if not match:
-            return None
-        hour = int(match.group(1))
-        minute = 0
-        if re.search(r"вечер|pm|после обеда", text) and hour < 12:
+        if match:
+            hour = int(match.group(1))
+            minute = 0
+        else:
+            words = re.findall(r"[а-я]+", text)
+            parsed = _parse_ru_time(words)
+            if parsed is None:
+                return None
+            hour, minute = parsed
+        if hour < 12 and re.search(r"вечер|pm|после обеда|дня|днем|после полудня", text):
             hour += 12
-        elif re.search(r"дня|днем|после полудня", text) and hour < 12:
-            hour += 12
-        elif re.search(r"утр|am|ноч", text) and hour == 12:
+        elif hour == 12 and re.search(r"утр|am|ноч", text):
             hour = 0
     if not (0 <= hour <= 23 and 0 <= minute <= 59):
         return None

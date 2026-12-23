@@ -66,6 +66,16 @@ def strip_wake_words(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+def prepare_parser_text(text: str) -> str:
+    """Clean polite words and sentence punctuation before graph parsing."""
+    value = re.sub(r"\s+", " ", str(text or "").strip())
+    if WAKE_WORDS:
+        pattern = r"\b(?:" + "|".join(re.escape(word) for word in WAKE_WORDS) + r")\b"
+        value = re.sub(pattern, " ", value, flags=re.IGNORECASE)
+    value = re.sub(r"\s+", " ", value).strip()
+    return value.strip(" .,!?;:…\"'«»")
+
+
 def get_current_user() -> str:
     return _current_user.get()
 
@@ -2440,6 +2450,7 @@ def _parse_expression_node(node_id, text, pos, nodes, outgoing, state):
 
 def preview_graph_fields(rule, text):
     normalized = normalize_intent_text(text)
+    parser_text = prepare_parser_text(text)
     match = None
     if (rule.get("match") or {}).get("type") == "regex":
         try:
@@ -2458,7 +2469,7 @@ def preview_graph_fields(rule, text):
         elif node.get("type") == "parser_apply" and node.get("parser_entry"):
             result = _parse_expression_node(
                 node["parser_entry"],
-                text,
+                parser_text,
                 0,
                 nodes,
                 outgoing,
@@ -2529,6 +2540,7 @@ def preview_rule_execution(rule, text):
     fields = {}
     steps = []
     normalized = normalize_intent_text(text)
+    parser_text = prepare_parser_text(text)
     match = None
     if (rule.get("match") or {}).get("type") == "regex":
         try:
@@ -2589,7 +2601,7 @@ def preview_rule_execution(rule, text):
         elif node_type == "parser_apply":
             result = _parse_expression_node(
                 node.get("parser_entry"),
-                text,
+                parser_text,
                 0,
                 nodes,
                 outgoing,
@@ -2671,6 +2683,7 @@ async def execute_rule_graph(rule, text):
     params = rule.get("params") or {}
     fields = {}
     normalized = normalize_intent_text(text)
+    parser_text = prepare_parser_text(text)
     match = None
     if (rule.get("match") or {}).get("type") == "regex":
         try:
@@ -2711,7 +2724,7 @@ async def execute_rule_graph(rule, text):
         elif node_type == "parser_apply":
             result = _parse_expression_node(
                 node.get("parser_entry"),
-                text,
+                parser_text,
                 0,
                 nodes,
                 outgoing,

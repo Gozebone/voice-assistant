@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.append(str(ROOT / "services" / "assistant-mcp"))
 
-from assistant_mcp import music_tools  # noqa: E402
+from assistant_mcp import music_tools, timers_alarms_tools  # noqa: E402
 
 
 def test_music_transliteration_and_phonetic_matching():
@@ -118,3 +118,14 @@ def test_latest_release_kinds_do_not_skip_short_releases(tmp_path, monkeypatch):
     single = asyncio.run(music_tools._latest_release("Test Artist", "single"))
     assert single["album"]["name"] == "Single 2024"
     assert single["track"]["name"] == "Final Single Track"
+
+
+def test_alarm_time_parses_russian_number_words():
+    assert timers_alarms_tools._parse_alarm_time("семь утра") == "07:00:00"
+    assert timers_alarms_tools._parse_alarm_time("семь вечера") == "19:00:00"
+    assert (
+        timers_alarms_tools._parse_alarm_time("двадцать один тридцать")
+        == "21:30:00"
+    )
+    assert timers_alarms_tools._parse_alarm_time("7:30") == "07:30:00"
+    assert timers_alarms_tools._parse_alarm_time("непонятно") is None

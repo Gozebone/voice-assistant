@@ -96,3 +96,38 @@ def test_admin_dry_run_has_no_side_effects():
     assert payload["matched"] == "timer"
     assert payload["preview"]["final"]["tool"] == "timer_start"
     assert payload["preview"]["final"]["args"]["minutes"] == 2
+
+
+def test_timer_and_alarm_voice_phrases():
+    timer = rule_by_id("timer")
+    preview = engine.preview_rule_execution(timer, "Поставь таймер на минуту.")
+    assert preview["fields"]["duration"] == 60
+    assert preview["fields"]["name"] == ""
+    assert preview["final"]["tool"] == "timer_start"
+    assert preview["final"]["args"] == {
+        "hours": 0,
+        "minutes": 1,
+        "seconds": 0,
+    }
+
+    alarm = rule_by_id("alarm_set")
+    preview = engine.preview_rule_execution(
+        alarm, "Поставь будильник на семь утра. Пожалуйста."
+    )
+    assert preview["fields"]["time"] == "семь утра"
+    assert preview["fields"]["operation"] == "set"
+    assert preview["final"]["tool"] == "alarm_set"
+    assert preview["final"]["args"]["time"] == "семь утра"
+
+
+def test_music_query_does_not_steal_timer_or_alarm():
+    music = rule_by_id("music_query")
+    assert not engine.intent_rule_matches(
+        music, engine.normalize_intent_text("поставь таймер на минуту")
+    )
+    assert not engine.intent_rule_matches(
+        music, engine.normalize_intent_text("поставь будильник на семь утра")
+    )
+    assert engine.intent_rule_matches(
+        music, engine.normalize_intent_text("включи династию")
+    )
