@@ -3119,6 +3119,22 @@ async def execute_tool_call(call: dict) -> str:
         except Exception as exc:
             print("tool error", name, exc, flush=True)
             return json.dumps({"status": "error", "message": str(exc)})
+    if "research" in MCP_SERVERS and name.startswith(
+        (
+            "run_research",
+            "start_research",
+            "get_research",
+            "academic_search",
+            "consensus_evidence",
+            "verify_citations",
+            "research_",
+        )
+    ):
+        try:
+            return await mcp_call("research", name, arguments)
+        except Exception as exc:
+            print("tool error", name, exc, flush=True)
+            return json.dumps({"status": "error", "message": str(exc)})
     if "home-assistant" in MCP_SERVERS and name.startswith(
         (
             "llm__",

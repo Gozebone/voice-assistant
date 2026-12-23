@@ -55,6 +55,7 @@ No Yandex services are used for voice, STT, TTS, LLM, news, alarms or printing.
 │   │   ├── static/{admin.html,cytoscape.min.js}
 │   │   └── tests/
 │   ├── assistant-mcp/               # calendar, lists, reminders, music, news
+│   ├── research-mcp/                # self-hosted deep research + scholarly evidence
 │   └── tts-normalizer/              # Silero TTS normalization overlay
 ├── integrations/horizon-print/      # optional print scheduler + PDF cleanup
 ├── docs/                            # architecture and editor/action docs
@@ -136,3 +137,4 @@ the printed-news cleanup rules.
 - [Parser combinators](docs/parser-combinators.md)
 - [Actions and bindings](docs/actions.md)
 - [Deployment](docs/deployment.md)
+- [Research](docs/research.md)
