@@ -1,4 +1,35 @@
 services:
+  presentation-mcp:
+    build: ./services/presentation-mcp
+    container_name: presentation-mcp
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    env_file: .env
+    ports:
+      - "8602:8600"
+    volumes:
+      - ./data/presentation-mcp:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8600/health', timeout=5)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
   research-mcp:
     build: ./services/research-mcp
     container_name: research-mcp

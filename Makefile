@@ -15,6 +15,7 @@ lint:
 compile:
 	$(PYTHON) -m py_compile services/ha-bridge/app/*.py services/assistant-mcp/app.py services/assistant-mcp/assistant_mcp/*.py \
 		services/research-mcp/app.py services/research-mcp/research_mcp/*.py \
+		services/presentation-mcp/app.py services/presentation-mcp/presentation_mcp/*.py \
 		services/tts-normalizer/app/*.py integrations/horizon-print/*.py tests/*.py
 	$(PYTHON) -m compileall -q services integrations tests
 	sh -n integrations/horizon-print/run.sh

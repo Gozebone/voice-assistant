@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r services/ha-bridge/requirements.txt -r services/assistant-mcp/requirements.txt -r services/research-mcp/requirements.txt pytest ruff
+          pip install -r services/ha-bridge/requirements.txt -r services/assistant-mcp/requirements.txt -r services/research-mcp/requirements.txt -r services/presentation-mcp/requirements.txt pytest ruff
       - name: Lint (undefined names and unused imports)
         run: make lint
       - name: Test

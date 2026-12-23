@@ -79,6 +79,12 @@ MCP_SERVERS = {
             "RESEARCH_MCP_KEY", os.environ.get("RESEARCH_MCP_API_KEY", "")
         ),
     ),
+    "presentation": (
+        os.environ.get("PRESENTATION_MCP_URL", "http://presentation-mcp:8600/mcp"),
+        os.environ.get(
+            "PRESENTATION_MCP_KEY", os.environ.get("PRESENTATION_MCP_API_KEY", "")
+        ),
+    ),
 }
 MCP_SERVERS = {key: value for key, value in MCP_SERVERS.items() if value[1]}
 

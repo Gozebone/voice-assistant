@@ -56,6 +56,7 @@ No Yandex services are used for voice, STT, TTS, LLM, news, alarms or printing.
 │   │   └── tests/
 │   ├── assistant-mcp/               # calendar, lists, reminders, music, news
 │   ├── research-mcp/                # self-hosted deep research + scholarly evidence
+│   ├── presentation-mcp/            # Typst PDF presentations + browser preview UI
 │   └── tts-normalizer/              # Silero TTS normalization overlay
 ├── integrations/horizon-print/      # optional print scheduler + PDF cleanup
 ├── docs/                            # architecture and editor/action docs
@@ -138,3 +139,4 @@ the printed-news cleanup rules.
 - [Actions and bindings](docs/actions.md)
 - [Deployment](docs/deployment.md)
 - [Research](docs/research.md)
+- [Presentations](docs/presentation.md)

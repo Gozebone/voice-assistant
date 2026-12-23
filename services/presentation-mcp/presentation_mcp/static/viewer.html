@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presentation preview</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="viewer-page">
+  <div class="viewer-top">
+    <div class="title" id="deckTitle">Загрузка…</div>
+    <a id="pdfLink" href="#" target="_blank" rel="noopener">PDF</a>
+    <button id="fullscreenBtn" type="button">На весь экран</button>
+  </div>
+  <div class="viewer-stage">
+    <img id="slideImage" alt="Slide preview">
+  </div>
+  <div class="viewer-bottom">
+    <button id="prevBtn" type="button">← Назад</button>
+    <div class="counter" id="counter">– / –</div>
+    <button id="nextBtn" type="button">Вперёд →</button>
+  </div>
+  <div class="container error" id="error"></div>
+  <script src="/static/viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Presentation Studio</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="topbar">
+    <h1>Presentation Studio</h1>
+    <input id="apiKey" type="password" placeholder="PRESENTATION_MCP_API_KEY" autocomplete="off">
+    <button id="saveKey" class="primary" type="button">Подключиться</button>
+    <div class="spacer"></div>
+    <button id="refresh" type="button">Обновить</button>
+  </div>
+  <div class="container">
+    <p class="note">PDF-презентации на Typst: research / talk / lecture, 16:9, RU/EN.</p>
+    <div id="status" class="note"></div>
+    <div id="decks" class="decks"></div>
+
+    <div class="create-form">
+      <h2 style="margin:0;font-size:17px">Новая презентация из Markdown</h2>
+      <div class="row">
+        <input id="newTitle" placeholder="Заголовок" style="flex:1;min-width:220px">
+        <select id="newTheme">
+          <option value="research">research</option>
+          <option value="talk">talk</option>
+          <option value="lecture">lecture</option>
+        </select>
+        <select id="newLanguage">
+          <option value="ru">ru</option>
+          <option value="en">en</option>
+        </select>
+        <button id="createBtn" class="primary" type="button">Создать PDF</button>
+      </div>
+      <textarea id="newOutline" placeholder="# Заголовок&#10;&#10;## Ключевые выводы&#10;- пункт 1&#10;- пункт 2"></textarea>
+      <div id="createError" class="error"></div>
+    </div>
+  </div>
+  <script src="/static/index.js"></script>
+</body>
+</html>
